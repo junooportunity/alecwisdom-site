@@ -1,4 +1,4 @@
-import { authenticate, session, state, logout } from "./auth.js";
+import { authenticate, directWatch, session, state, logout } from "./auth.js";
 import { media, begin, event, renew } from "./play.js";
 import { manage, cleanup } from "./admin.js";
 import { ingest } from "./telemetry.js";
@@ -214,6 +214,9 @@ async function route(c) {
     return new Response(html, {
       headers: { "Content-Type": "text/html; charset=utf-8" },
     });
+  }
+  if (req.method === "GET" && !c.admin && path.startsWith("watch/")) {
+    return directWatch(c, path.slice(6));
   }
   c.session = await session(c);
   if (get && !c.admin && path.startsWith("media/")) {

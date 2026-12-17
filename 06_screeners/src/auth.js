@@ -238,3 +238,56 @@ export async function authenticate(c, verify) {
     cookie(c, raw, Math.floor((expires - c.now) / 1000)),
   );
 }
+export async function directWatch(c, token) {
+  const [key, sig] = str(token, 150).split(".");
+  check(
+    key && sig && token === key + "." + sig && equal(sig, await mac(c, "invite", c.scope, key)),
+    403,
+    "This screening link is invalid or expired.",
+  );
+  const a = await one(
+    c,
+    "SELECT * FROM invites WHERE id=? AND film=? AND revoked IS NULL AND expires>? AND email IS NOT NULL",
+    key,
+    c.scope,
+    c.now,
+  );
+  check(a, 403, "This screening link is invalid or expired.");
+  const expires = Math.min(c.now + 30 * day, a.expires);
+  const v = await one(
+    c,
+    `INSERT INTO viewers(id,film,email,first,last,invite,verified,accessed)
+  SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM invites WHERE id=? AND revoked IS NULL AND expires>?)
+  ON CONFLICT(film,email) DO UPDATE SET first=excluded.first,last=excluded.last,invite=excluded.invite,accessed=excluded.accessed
+  WHERE viewers.blocked IS NULL RETURNING id`,
+    id(),
+    c.scope,
+    a.email,
+    a.first || "Guest",
+    a.last || "",
+    a.id,
+    c.now,
+    c.now,
+    a.id,
+    c.now,
+  );
+  check(v, 403, "This screening link is invalid or expired.");
+  const raw = id() + id();
+  await run(
+    c,
+    "INSERT INTO sessions VALUES (?,?,?,?,?,?)",
+    await mac(c, "session", raw),
+    c.scope,
+    a.email,
+    v.id,
+    a.id,
+    expires,
+  );
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: c.base,
+      ...cookie(c, raw, Math.floor((expires - c.now) / 1000)),
+    },
+  });
+}

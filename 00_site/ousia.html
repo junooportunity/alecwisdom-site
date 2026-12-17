@@ -411,7 +411,7 @@
     }
 
     .feature-heading {
-      font-family: "Ousia Lapidary", "Times New Roman", Times, serif;
+      font-family: "Times New Roman", Times, serif;
       font-weight: 400;
       font-size: clamp(1.06rem, 1.55vw, 1.42rem);
       letter-spacing: 0.1em;
@@ -598,6 +598,17 @@
       margin-top: 1.25em;
     }
 
+    .dev-status {
+      margin-top: clamp(16px, 2.4vh, 22px);
+      font-family: "Times New Roman", Times, serif;
+      font-size: clamp(0.62rem, 0.82vw, 0.74rem);
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--display);
+      text-align: center;
+      white-space: nowrap;
+    }
+
     .story-gap {
       height: clamp(28px, 4.6vh, 46px);
     }
@@ -690,7 +701,7 @@
         justify-content: flex-start;
       }
       .poster-frame {
-        width: min(286px, 72vw, calc((var(--viewer-height, 100dvh) - 244px) * 0.7067));
+        width: min(354px, calc(100vw - 88px), calc((var(--viewer-height, 100dvh) - 220px) * 0.7067));
         max-width: none;
         aspect-ratio: 1400 / 1981;
         padding: 4px !important;
@@ -713,6 +724,11 @@
       .cover-facts {
         font-size: 0.59rem;
         letter-spacing: 0.14em;
+      }
+      .dev-status {
+        font-size: 0.57rem;
+        letter-spacing: 0.16em;
+        margin-top: 14px;
       }
       .story-copy {
         font-size: clamp(0.66rem, 2.85vw, 0.76rem);
@@ -999,7 +1015,7 @@
         </div>
         <h1 class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Ousia</h1>
         <div class="cover-below">
-          <p class="cover-facts">MYTHIC PSYCHOLOGICAL DRAMA · FEATURE · 117 PAGES</p>
+          <p class="cover-facts">HISTORICAL DRAMA · FEATURE</p>
           <div class="action-row">
             <a class="action-pill" href="/scripts/ousia-pitch-deck"><span>Pitch Deck</span></a>
             <a class="action-pill" href="/scripts/ousia"><span>Screenplay</span></a>
@@ -1021,6 +1037,7 @@
             <a class="action-pill" href="/scripts/ousia-pitch-deck"><span>Pitch Deck</span></a>
             <a class="action-pill" href="/scripts/ousia"><span>Screenplay</span></a>
           </div>
+          <p class="dev-status">EARLY DEVELOPMENT</p>
         </div>
       </div>
     </section>
@@ -1378,6 +1395,6 @@
       window.hideFeatureClosing = () => { document.documentElement.classList.remove("closing-pending"); end(); };
     })();
   </script>
-  <script src="/site-telemetry.js" defer></script>
+  <script src="/site.js" defer></script>
 </body>
 </html>

@@ -684,6 +684,12 @@ export async function dashboard(
   <div class="heading">
    <div class="heading-meta">${local ? '<div class="eyebrow">Sample data</div>' : ""}<h1 id="filmName"></h1><select id="film" aria-label="Film" hidden></select></div>
    <div class="heading-controls">
+    <select id="audienceFilter" aria-label="Audience filter">
+     <option value="all">All viewers</option>
+     <option value="no-admin">Excl. my views</option>
+     <option value="no-cast-crew">Excl. Cast &amp; Crew</option>
+     <option value="external">External only</option>
+    </select>
     <button class="primary glass-pill" id="new"><span>New invitation</span></button>
     <button class="glass-pill" id="config"><span>Settings</span></button>
     <button class="glass-pill" id="refresh"><span>Refresh</span></button>
@@ -1242,12 +1248,43 @@ export async function dashboard(
     );
     screenersLoaded = true;
     invites = a.sort((a, b) => b.created - a.created);
-    stats = summarize(v, p, a, film.seconds);
+    rawViewers = v;
+    rawPlays = p;
+    renderScreenerStats();
+  }
+
+  let rawViewers = [],
+    rawPlays = [];
+
+  function renderScreenerStats() {
+    const mode = el("#audienceFilter")?.value || "all";
+    const byInvite = new Map(invites.map((i) => [i.id, i]));
+    const keepInvite = (inv) => {
+      if (mode === "all") return true;
+      const email = (inv?.email || "").toLowerCase();
+      const cat = inv?.category || "Other";
+      if (email === "alecwisdom@gmail.com") return false;
+      if (mode === "no-admin") return true;
+      if (mode === "no-cast-crew") return cat !== "Cast" && cat !== "Crew";
+      if (mode === "external")
+        return cat !== "Cast" && cat !== "Crew" && cat !== "Producer";
+      return true;
+    };
+    const filteredInvites = invites.filter(keepInvite);
+    const filteredViewers = rawViewers.filter((vw) => {
+      const inv = byInvite.get(vw.invite);
+      if (mode !== "all" && (vw.email || "").toLowerCase() === "alecwisdom@gmail.com")
+        return false;
+      return keepInvite(inv || { email: vw.email, category: "Other" });
+    });
+    const allowedViewerIds = new Set(filteredViewers.map((vw) => vw.id));
+    const filteredPlays = rawPlays.filter((pl) => allowedViewerIds.has(pl.viewer));
+    stats = summarize(filteredViewers, filteredPlays, filteredInvites, film.seconds);
     const metrics = [
-      ["Invitations", a.length],
-      ["Verified", v.length],
+      ["Invitations", filteredInvites.length],
+      ["Verified", filteredViewers.length],
       ["Started", stats.started],
-      ["Completed", stats.completedSessions],
+      ["Completed", stats.complete],
       ["Completion", pct(stats.rate)],
       ["Avg. coverage", pct(stats.average)],
       ["Avg. time", time(stats.time)],
@@ -2201,6 +2238,9 @@ export async function dashboard(
   el("#new").onclick = invite;
   el("#exit").onclick = guarded(logout);
   el("#refresh").onclick = guarded(refreshScreeners);
+  el("#audienceFilter").onchange = () => {
+    if (screenersLoaded) renderScreenerStats();
+  };
   el("#refreshActivity").onclick = guarded(refreshActivity);
 
   await guarded(() => switchView(activeView, false))();

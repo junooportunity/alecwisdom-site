@@ -76,7 +76,9 @@ export function retention(rows, duration, n = 60) {
       for (const [l, r] of v.ranges)
         seen += Math.max(0, Math.min(b, r) - Math.max(l, a)) / width;
       const p = v.history.find((x) => x.started);
-      if (p.position >= a && (p.position < b || i === n - 1)) stops++;
+      const stopPos =
+        v.pct >= 95 ? Math.max(v.furthest, duration - 0.01) : p.position;
+      if (stopPos >= a && (stopPos < b || i === n - 1)) stops++;
     }
     return { a, b, pct: (100 * seen) / (viewers.length || 1), stops };
   });
