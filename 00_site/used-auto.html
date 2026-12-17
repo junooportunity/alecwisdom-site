@@ -1351,7 +1351,11 @@
         layer.classList.remove("run", "contracting", "art-finished");
         layer.inert = true;
         document.documentElement.classList.remove("closing-pending");
-        if (wasClosing) window.returnToFeatureCover?.();
+        if (wasClosing) {
+          try { sessionStorage.setItem("aw_return_scene", "3"); sessionStorage.setItem("aw_skip_intro", "1"); } catch {}
+          location.href = "/#narrative";
+          return;
+        }
       }
       function play() {
         matchLogo(); clearTimeout(timer); layer.inert = false;

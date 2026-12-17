@@ -4715,7 +4715,9 @@ function prepareRevealMask(){
 const revealReady=prepareRevealMask();
 let openingStarted=false;
 function beginOpening(){if(openingStarted)return;openingStarted=true;revealReady.then(start);}
-if(introLogo.complete&&introLogo.naturalWidth){beginOpening();}else{introLogo.addEventListener('load',beginOpening,{once:true});introLogo.addEventListener('error',end,{once:true});setTimeout(()=>{if(!introLogo.complete)end();},1400);}
+let skipIntro=false;
+try{if(sessionStorage.getItem('aw_skip_intro')){sessionStorage.removeItem('aw_skip_intro');skipIntro=true;}}catch(_){}
+if(skipIntro){end();}else if(introLogo.complete&&introLogo.naturalWidth){beginOpening();}else{introLogo.addEventListener('load',beginOpening,{once:true});introLogo.addEventListener('error',end,{once:true});setTimeout(()=>{if(!introLogo.complete)end();},1400);}
 })();
 </script>
 
