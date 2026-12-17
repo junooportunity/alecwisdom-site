@@ -243,6 +243,7 @@ function room(info) {
     awakeTimer = setTimeout(() => screen.classList.remove("ui-awake"), 2200);
   }
   syncQualityMenu();
+  if (qualityWrap) qualityWrap.hidden = qualities.length < 2;
   if (screen) {
     screen.addEventListener("mousemove", wakeUi, { passive: true });
     screen.addEventListener("touchstart", wakeUi, { passive: true });
@@ -267,6 +268,7 @@ function room(info) {
         localStorage.setItem("aw_screener_quality", quality);
       } catch {}
       syncQualityMenu();
+  if (qualityWrap) qualityWrap.hidden = qualities.length < 2;
       if (!play || !currentUrl) return;
       const at = v.currentTime || last || 0,
         resume = !v.paused,
@@ -320,7 +322,7 @@ function room(info) {
     cover.hidden = false;
     if (qualityWrap) {
       setQualityMenuOpen(false);
-      qualityWrap.hidden = true;
+      qualityWrap.hidden = qualities.length < 2;
     }
     v.controls = false;
     notice.textContent = message;
@@ -508,9 +510,11 @@ function room(info) {
     else if (k === "f")
       document.fullscreenElement
         ? document.exitFullscreen()
-        : v.requestFullscreen
-          ? v.requestFullscreen()
-          : v.webkitEnterFullscreen?.();
+        : screen?.requestFullscreen
+          ? screen.requestFullscreen()
+          : v.requestFullscreen
+            ? v.requestFullscreen()
+            : v.webkitEnterFullscreen?.();
     else if (k === "c" && v.textTracks[0])
       v.textTracks[0].mode =
         v.textTracks[0].mode === "showing" ? "disabled" : "showing";
