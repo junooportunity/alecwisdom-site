@@ -1,0 +1,1383 @@
+<!doctype html>
+<html class="feature-fixed" lang="en">
+<head>
+  <style id="feature-first-paint-lock">
+    html.feature-fixed,
+    html.feature-fixed body {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      overflow: hidden !important;
+      overscroll-behavior-y: none !important;
+      overscroll-behavior-x: auto !important;
+      touch-action: pinch-zoom !important;
+    }
+    html.feature-fixed:not(.feature-viewer-ready) main,
+    html.feature-fixed:not(.feature-viewer-ready) #viewerNav {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    /* Subtle downward scroll cue (sacred-geometry schematic drawn on each scene) */
+    .scroll-cue {
+      position: fixed;
+      left: 50%;
+      bottom: clamp(10px, 1.8vh, 20px);
+      transform: translateX(-50%);
+      z-index: 90;
+      appearance: none;
+      background: transparent;
+      border: 0;
+      padding: 6px 14px;
+      color: rgba(255, 255, 255, 0.8);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+    .scroll-cue svg {
+      width: 40px;
+      height: 28px;
+      overflow: visible;
+      display: block;
+    }
+    .scroll-cue path {
+      fill: none;
+      stroke: currentColor;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+      stroke-dasharray: 1;
+      stroke-dashoffset: 0;
+      opacity: var(--s, 0.55);
+      transition: opacity 0.3s ease;
+    }
+    .scroll-cue .cue-origin { stroke-width: 0.55; --s: 0.32; --d: 0.04s; --t: 0.72s; }
+    .scroll-cue .cue-axis { stroke-width: 0.6; --s: 0.42; --d: 0.12s; --t: 0.82s; }
+    .scroll-cue .cue-arc { stroke-width: 0.5; --s: 0.24; --d: 0.24s; --t: 0.88s; }
+    .scroll-cue .cue-tick { stroke-width: 0.55; --s: 0.30; --d: 0.32s; --t: 0.65s; }
+    .scroll-cue .cue-arm { stroke-width: 0.85; --s: 0.68; --d: 0.36s; --t: 0.76s; }
+    .scroll-cue .cue-reg { stroke-width: 0.55; --s: 0.42; --d: 0.68s; --t: 0.52s; }
+    .scroll-cue.cue-draw path {
+      animation: cueSchematicDraw var(--t, 0.85s) cubic-bezier(0.22, 0.61, 0.36, 1) var(--d, 0s) both;
+    }
+    .scroll-cue.cue-draw .cue-origin {
+      animation:
+        cueSchematicDraw var(--t) cubic-bezier(0.22, 0.61, 0.36, 1) var(--d) both,
+        cueWaveOrigin 4.8s ease-in-out 1.4s infinite;
+    }
+    .scroll-cue.cue-draw .cue-arc {
+      animation:
+        cueSchematicDraw var(--t) cubic-bezier(0.22, 0.61, 0.36, 1) var(--d) both,
+        cueWaveArc 4.8s ease-in-out 1.75s infinite;
+    }
+    .scroll-cue.cue-draw .cue-reg {
+      animation:
+        cueSchematicDraw var(--t) cubic-bezier(0.22, 0.61, 0.36, 1) var(--d) both,
+        cueWaveTip 4.8s ease-in-out 2.1s infinite;
+    }
+    .scroll-cue:hover {
+      transform: translateX(-50%) translateY(2px);
+    }
+    .scroll-cue:hover path {
+      opacity: min(1, calc(var(--s, 0.55) * 1.55));
+    }
+    .scroll-cue.is-hidden {
+      opacity: 0 !important;
+      pointer-events: none;
+    }
+    .scroll-cue.is-hidden path {
+      animation: none !important;
+      stroke-dashoffset: 1;
+      opacity: 0;
+    }
+    @keyframes cueSchematicDraw {
+      0% { stroke-dashoffset: 1; opacity: 0; }
+      14% { opacity: var(--s, 0.55); }
+      100% { stroke-dashoffset: 0; opacity: var(--s, 0.55); }
+    }
+    @keyframes cueWaveOrigin {
+      0%, 100% { opacity: 0.24; }
+      22% { opacity: 0.54; }
+      48% { opacity: 0.24; }
+    }
+    @keyframes cueWaveArc {
+      0%, 100% { opacity: 0.18; }
+      22% { opacity: 0.42; }
+      48% { opacity: 0.18; }
+    }
+    @keyframes cueWaveTip {
+      0%, 100% { opacity: 0.26; }
+      22% { opacity: 0.72; }
+      48% { opacity: 0.26; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .scroll-cue.cue-draw path,
+      .scroll-cue.cue-draw .cue-origin,
+      .scroll-cue.cue-draw .cue-arc,
+      .scroll-cue.cue-draw .cue-reg { animation: none; stroke-dashoffset: 0; opacity: var(--s, 0.55); }
+    }
+    @media (max-width: 820px), ((pointer: coarse) and (max-height: 500px)) {
+      .scroll-cue {
+        top: auto !important;
+        bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+      }
+      .scroll-cue svg {
+        width: 34px;
+        height: 24px;
+      }
+    }
+
+  </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#080808">
+  <meta name="color-scheme" content="dark">
+  <title>Whispers of Heavenly Death</title>
+  <meta name="description" content="Whispers of Heavenly Death, a feature screenplay written by Alec Wisdom. After his young son dies in a quiet East Texas town, a grieving mechanic’s search for answers uncovers a dark web of silence surrounding the boy’s church and therapist.">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="canonical" href="https://alecwisdom.com/whispers-of-heavenly-death">
+  <link rel="icon" type="image/x-icon" href="/01_images/icons/icon.ico?v=3">
+  <link rel="icon" type="image/png" sizes="32x32" href="/01_images/icons/icon-32x32.png?v=3">
+  <link rel="icon" type="image/png" sizes="16x16" href="/01_images/icons/icon-16x16.png?v=3">
+  <link rel="apple-touch-icon" sizes="180x180" href="/01_images/icons/apple-icon.png?v=3">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Whispers of Heavenly Death">
+  <meta property="og:description" content="Whispers of Heavenly Death, a feature screenplay written by Alec Wisdom. After his young son dies in a quiet East Texas town, a grieving mechanic’s search for answers uncovers a dark web of silence surrounding the boy’s church and therapist.">
+  <meta property="og:image" content="https://alecwisdom.com/01_images/OG/whispers-of-heavenly-death.jpg?v=1">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Whispers of Heavenly Death">
+  <meta name="twitter:image" content="https://alecwisdom.com/01_images/OG/whispers-of-heavenly-death.jpg?v=1">
+  <style>
+
+    :root {
+      color-scheme: dark;
+      --bg: #080808;
+      --display: #a4a199;
+      --display-line: rgba(164, 161, 153, 0.42);
+      --body: #cccccc;
+      --muted: #999999;
+      --subtle: #bbbbbb;
+      --frame-outer: rgba(255, 255, 255, 0.16);
+      --frame-inner: rgba(255, 255, 255, 0.11);
+      --viewer-height: 100dvh;
+      --nav-top: 12px;
+
+      --lg-shadow-blur: 10px;
+      --lg-shadow-spread: -6px;
+      --lg-shadow-color: rgba(255, 255, 255, 0.4);
+      --lg-tint-color: 255, 255, 255;
+      --lg-tint-opacity: 0.04;
+      --lg-frost-blur: 2px;
+      --lg-outer-shadow-blur: 24px;
+      --lg-border-color: rgba(255, 255, 255, 0.25);
+      --lg-border-width: 0.5px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html {
+      background: var(--bg);
+      font-size: 16px;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--body);
+      font-family: "Times New Roman", Times, serif;
+      font-weight: 400;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    :focus-visible {
+      outline: 1px solid rgba(255, 255, 255, 0.45);
+      outline-offset: 4px;
+    }
+
+    .glass-filter-svg {
+      position: absolute;
+      width: 0;
+      height: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    /* ==================== EXACT #viewerNav FROM ALEC WISDOM ==================== */
+
+    .nav {
+      position: fixed;
+      top: var(--nav-top, 12px);
+      left: 50%;
+      transform: translateX(-50%) translateY(0);
+      z-index: 10000;
+      display: grid;
+      grid-template-columns: 0.90fr auto 1.10fr;
+      align-items: center;
+      justify-items: center;
+      padding: 6px 0;
+      width: calc(min(72vw, 430px) + 22px);
+      box-sizing: border-box;
+      pointer-events: auto;
+      border-radius: 28px;
+      isolation: isolate;
+      box-shadow: 0px 6px var(--lg-outer-shadow-blur) rgba(0, 0, 0, 0.25);
+      transition: transform 0.6s ease, opacity 0.6s ease, width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .nav::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      border-radius: 28px;
+      box-shadow: inset 0 0 var(--lg-shadow-blur) var(--lg-shadow-spread) var(--lg-shadow-color);
+      background-color: rgba(var(--lg-tint-color), var(--lg-tint-opacity));
+      border: var(--lg-border-width) solid var(--lg-border-color);
+      pointer-events: none;
+    }
+
+    .nav::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: 28px;
+      backdrop-filter: blur(var(--lg-frost-blur));
+      -webkit-backdrop-filter: blur(var(--lg-frost-blur));
+      filter: url(#glass-distortion);
+      -webkit-filter: url("#glass-distortion");
+      isolation: isolate;
+    }
+
+    .nav:hover,
+    .nav:has(a:hover) {
+      box-shadow: 0px 8px calc(var(--lg-outer-shadow-blur) + 2px) rgba(0, 0, 0, 0.35);
+    }
+
+    .nav:hover::before,
+    .nav:has(a:hover)::before {
+      background-color: rgba(var(--lg-tint-color), calc(var(--lg-tint-opacity) + 0.04));
+      box-shadow: inset 0 0 calc(var(--lg-shadow-blur) + 2px) var(--lg-shadow-spread) var(--lg-shadow-color);
+    }
+
+    .nav.hidden {
+      transform: translateX(-50%) translateY(-150%);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+
+    .nav a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: auto;
+      font-size: 13px;
+      font-family: "Times New Roman", Times, serif;
+      font-weight: 400;
+      letter-spacing: 0.5px;
+      line-height: 1;
+      text-transform: uppercase;
+      text-align: center;
+      color: #cccccc;
+      padding: 11px 4px;
+      position: relative;
+      z-index: 1;
+      white-space: nowrap;
+      transition: color 0.2s ease;
+    }
+
+    .nav a:hover { color: #ffffff; }
+
+    @media (hover: none), (pointer: coarse) {
+      .nav::after {
+        filter: none !important;
+        -webkit-filter: none !important;
+      }
+    }
+
+    @media (max-width: 900px) {
+      #viewerNav {
+        width: min(354px, calc(100% - 88px)) !important;
+        min-width: 0 !important;
+        padding: 6px 0 !important;
+        transition: transform 0.6s ease, opacity 0.6s ease !important;
+      }
+      #viewerNav.hidden {
+        transform: translateX(-50%) translateY(-150%) !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+        transition: transform 0.3s ease, opacity 0.3s ease !important;
+      }
+      #viewerNav a {
+        font-size: 12px;
+        padding: 7px 6px !important;
+        line-height: 1 !important;
+      }
+    }
+
+    /* ==================== DISCRETE FULL-VIEWPORT SCENE ENGINE ==================== */
+
+    main {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      width: 100%;
+      height: var(--viewer-height, 100dvh);
+    }
+
+    .feature-page {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: var(--viewer-height, 100dvh);
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: clamp(32px, 5vh, 52px) clamp(24px, 5vw, 72px) clamp(18px, 2.8vh, 28px);
+      overflow: hidden;
+      opacity: 0;
+      filter: blur(6px);
+      visibility: hidden;
+      pointer-events: none;
+      will-change: opacity, filter;
+      transition: opacity 0.32s cubic-bezier(0.4, 0, 1, 1), filter 0.32s cubic-bezier(0.4, 0, 1, 1);
+    }
+
+    .feature-page.scene-on {
+      opacity: 1;
+      filter: blur(0);
+      visibility: visible;
+      pointer-events: auto;
+      transition: opacity 0.42s cubic-bezier(0, 0, 0.2, 1), filter 0.42s cubic-bezier(0, 0, 0.2, 1);
+    }
+
+    .feature-page.scene-out { visibility: visible; }
+
+    .feature-page--cover {
+      padding-top: var(--portrait-frame-top, 84.7px);
+      padding-bottom: 0;
+      justify-content: flex-start;
+      overflow: hidden;
+    }
+
+    .feature-inner {
+      width: 100%;
+      max-width: 960px;
+      flex: 1 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .feature-folio {
+      flex: 0 0 auto;
+      appearance: none;
+      background: transparent;
+      border: 0;
+      margin-top: clamp(14px, 2vh, 24px);
+      padding: 4px 12px;
+      font-family: "Times New Roman", Times, serif;
+      font-size: 0.8rem;
+      letter-spacing: 0.06em;
+      color: var(--display);
+      text-align: center;
+      line-height: 1;
+      cursor: pointer;
+      transition: color 0.2s ease;
+    }
+
+    .feature-folio:hover { color: #ffffff; }
+
+    @font-face {
+      font-family: "Whispers Negative";
+      src: url("/04_fonts/whispers-negative.woff2?v=2") format("woff2"),
+           url("/04_fonts/whispers-negative.ttf?v=2") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    .feature-heading {
+      font-family: "Whispers Negative", "Times New Roman", Times, serif;
+      font-weight: 400;
+      font-size: clamp(1.06rem, 1.55vw, 1.42rem);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--display);
+      text-align: center;
+      line-height: 1.2;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--display-line);
+      margin-bottom: clamp(20px, 3.4vh, 34px);
+    }
+
+    /* Exact 1:1 OG .glass-frame.poster-glass-frame container from index.html & an-unsaying.html */
+    .poster-frame {
+      position: relative;
+      padding: 8px;
+      z-index: 1;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      isolation: isolate;
+      box-shadow: 0px 6px var(--lg-outer-shadow-blur) rgba(0, 0, 0, 0.2);
+      width: min(72vw, 456px);
+      max-width: calc((var(--viewer-height, 100dvh) - 216px) * 0.7067);
+    }
+
+    .poster-frame::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      border-radius: 8px;
+      box-shadow: none;
+      background-color: rgba(255, 255, 255, 0.03);
+      border: var(--lg-border-width) solid var(--lg-border-color);
+      pointer-events: none;
+    }
+
+    .poster-frame::after {
+      display: none;
+    }
+
+    @media (hover: none), (pointer: coarse) {
+      .poster-frame-inner { padding: 4px; }
+      .poster-frame {
+        background: transparent !important;
+        border: 0.5px solid rgba(255, 255, 255, 0.25) !important;
+        box-shadow: none !important;
+      }
+      .poster-frame::before,
+      .poster-frame::after {
+        display: none !important;
+      }
+    }
+
+    .poster-frame-inner {
+      position: relative;
+      z-index: 1;
+      padding: 5px;
+      border-radius: 4px;
+      border: none;
+      overflow: hidden;
+      background: transparent;
+    }
+
+    .poster-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 4px;
+    }
+
+    .cover-stack {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .cover-below {
+      position: absolute;
+      top: calc(100% + clamp(14px, 2vh, 22px));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(92vw, 520px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .cover-facts {
+      margin-top: 0;
+      font-family: "Times New Roman", Times, serif;
+      font-size: clamp(0.64rem, 0.85vw, 0.78rem);
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--subtle);
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .action-row {
+      margin-top: clamp(12px, 1.8vh, 18px);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .action-pill {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      appearance: none;
+      background: rgba(255, 255, 255, 0.04);
+      border: 0.5px solid rgba(255, 255, 255, 0.25);
+      border-radius: 50px;
+      padding: 5px 16px;
+      font-family: "Times New Roman", Times, serif;
+      font-size: 0.65rem;
+      line-height: 1.4;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: #cccccc;
+      cursor: pointer;
+      box-shadow: inset 0 0 10px -6px rgba(255, 255, 255, 0.4), 0 4px 16px rgba(0, 0, 0, 0.35);
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .action-pill:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.42);
+      color: #ffffff;
+    }
+
+    /* ==================== STORY / ORIGIN / COMPANION ==================== */
+
+    .title-wordmark {
+      display: block;
+      width: min(460px, 80vw);
+      max-width: min(460px, 80vw);
+      max-height: clamp(78px, 12.5vh, 118px);
+      height: auto;
+      object-fit: contain;
+      margin-bottom: clamp(26px, 4.4vh, 46px);
+    }
+
+    .story-stack {
+      width: 100%;
+      max-width: 620px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .story-stack .feature-heading {
+      margin-bottom: clamp(16px, 2.6vh, 24px);
+    }
+
+    .story-copy {
+      font-family: "Times New Roman", Times, serif;
+      font-weight: 400;
+      font-size: clamp(0.76rem, 0.96vw, 0.9rem);
+      line-height: 1.76;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--body);
+      text-align: center;
+      text-wrap: balance;
+      max-width: 620px;
+    }
+
+    .story-copy.synopsis-body {
+      max-width: 540px;
+    }
+
+    .story-copy.synopsis-body { max-width: 580px; }
+    .story-gap { height: clamp(16px, 2.6vh, 26px); }
+    .synopsis-ending { white-space: nowrap; }
+    .story-copy p + p {
+      margin-top: 1.25em;
+    }
+
+    .story-gap {
+      height: clamp(28px, 4.6vh, 46px);
+    }
+
+    .origin-copy {
+      width: 100%;
+      max-width: 660px;
+      font-family: "Times New Roman", Times, serif;
+      font-weight: 400;
+      font-size: clamp(0.76rem, 0.94vw, 0.88rem);
+      line-height: 1.76;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--body);
+      text-align: left;
+    }
+
+    .origin-copy p + p {
+      margin-top: 1.25em;
+    }
+
+    .origin-question {
+      margin-top: 1.5em;
+      text-align: center;
+      font-style: italic;
+      color: var(--display);
+      letter-spacing: 0.08em;
+    }
+
+    .companion-grid {
+      width: 100%;
+      max-width: 860px;
+      display: grid;
+      grid-template-columns: minmax(190px, 250px) minmax(0, 1fr);
+      gap: clamp(28px, 5vw, 60px);
+      align-items: center;
+    }
+
+    .companion-poster {
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--frame-outer);
+      background: #0b0b0b;
+    }
+
+    .companion-poster img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+      border: 1px solid var(--frame-inner);
+    }
+
+    .companion-text {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+    }
+
+    .companion-title {
+      font-family: "Times New Roman", Times, serif;
+      font-size: clamp(1.25rem, 2vw, 1.8rem);
+      letter-spacing: 0.08em;
+      color: var(--display);
+      margin-bottom: 14px;
+    }
+
+    .companion-text .origin-copy {
+      max-width: none;
+    }
+
+    .companion-text .action-row {
+      justify-content: flex-start;
+      margin-top: 22px;
+    }
+
+    .synopsis-ending { white-space: nowrap; }
+
+    /* ==================== REQUEST ACCESS MODAL (EXACT SITE GLASS POPUP) ==================== */
+
+    @media (max-width: 820px), ((pointer: coarse) and (max-height: 500px)) {
+      .feature-page {
+        padding: calc(28px + env(safe-area-inset-top, 0px)) 24px calc(28px + env(safe-area-inset-bottom, 0px));
+        justify-content: center;
+        overflow: hidden;
+      }
+      .feature-page--cover {
+        padding: var(--portrait-frame-top, 208.6px) 24px 0;
+        justify-content: flex-start;
+      }
+      .poster-frame {
+        width: min(286px, 72vw, calc((var(--viewer-height, 100dvh) - 244px) * 0.7067));
+        max-width: none;
+        aspect-ratio: 1400 / 1981;
+        padding: 4px !important;
+        background: rgba(255, 255, 255, 0.02) !important;
+      }
+      .poster-frame-inner {
+        padding: 3px !important;
+        width: 100%;
+        height: 100%;
+      }
+      .poster-frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 2px;
+      }
+      .cover-below {
+        top: calc(100% + 14px);
+      }
+      .cover-facts {
+        font-size: 0.59rem;
+        letter-spacing: 0.14em;
+      }
+      .story-copy {
+        font-size: clamp(0.66rem, 2.85vw, 0.76rem);
+        line-height: 1.54;
+      }
+      .story-copy p + p {
+        margin-top: 0.8em;
+      }
+      .story-gap {
+        height: clamp(12px, 2dvh, 20px);
+      }
+      .story-stack .feature-heading {
+        font-size: clamp(0.95rem, 4.2vw, 1.15rem);
+        margin-bottom: clamp(8px, 1.5dvh, 14px);
+      }
+      .action-pill {
+        padding: 4px 12px;
+        font-size: 0.55rem;
+      }
+      .companion-grid {
+        grid-template-columns: 1fr;
+        gap: 22px;
+        max-width: 460px;
+      }
+      .companion-poster {
+        width: min(210px, 56vw);
+        margin: 0 auto;
+      }
+      .companion-text {
+        align-items: center;
+        text-align: center;
+      }
+      .companion-text .origin-copy {
+        text-align: center;
+      }
+      .companion-text .action-row {
+        justify-content: center;
+      }
+    }
+
+    @media (max-width: 365px) {
+      .synopsis-opening-ending { white-space: normal; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .feature-page,
+      .nav { transition: none !important; }
+    }
+
+    /* ==================== EXACT MONOS PROS MONON CLOSING SEQUENCE ==================== */
+
+    .epk-return-home {
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #opening-study {
+      --intro-line: rgba(255, 255, 255, 0.72);
+      --scan-start: 4%;
+      --scan-end: 12%;
+      position: fixed;
+      inset: 0;
+      z-index: 2147483646;
+      background: #080808;
+      color: #dddcd5;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 0.7s ease, visibility 0.7s;
+      cursor: pointer;
+    }
+    #opening-study.cleared {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    #opening-study .field {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(0deg, transparent 0 5px, #ffffff09 6px);
+      mask-image: linear-gradient(90deg, #000, transparent 34% 66%, #000);
+    }
+    #opening-study .full-brand {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: var(--opening-logo-width, 0px);
+      height: var(--opening-logo-height, auto);
+      transform: translate(-49.71098266%, -36.11111111%);
+      opacity: 0;
+      object-fit: contain;
+      filter: none;
+      animation: none;
+    }
+    #opening-study.run .full-brand {
+      animation: logo-quick-in 0.55s ease-in-out 0.6s both;
+    }
+    #opening-study.run.art-cleared .full-brand {
+      animation: logo-soft-out 0.4s cubic-bezier(0.4, 0, 0.2, 1) both;
+      transition: none;
+    }
+    @keyframes logo-quick-in { from { opacity: 0; } to { opacity: 0.6; } }
+    @keyframes logo-soft-out { from { opacity: 0.6; } to { opacity: 0; } }
+    #opening-study .rail {
+      position: absolute;
+      top: 18%;
+      bottom: 18%;
+      width: 28px;
+      background: repeating-linear-gradient(0deg, var(--intro-line) 0 1px, transparent 1px 22px);
+      opacity: 0;
+      mask-image: linear-gradient(transparent, #000 20% 80%, transparent);
+    }
+    #opening-study .rail.left { left: 7%; }
+    #opening-study .rail.right { right: 7%; width: 28px; }
+    #opening-study.run .rail { animation: rail-signal 1.1s linear both; }
+    #opening-study.contracting .rail { animation: rail-signal-out 1.1s linear both; }
+    #opening-study .scan { display: none; }
+    #opening-study .shards {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      background:
+        linear-gradient(var(--intro-line), var(--intro-line)) 8% 36%/9% 1px no-repeat,
+        linear-gradient(var(--intro-line), var(--intro-line)) 91% 64%/11% 1px no-repeat,
+        linear-gradient(var(--intro-line), var(--intro-line)) 15% 71%/4% 2px no-repeat,
+        linear-gradient(var(--intro-line), var(--intro-line)) 84% 24%/5% 2px no-repeat;
+      pointer-events: none;
+    }
+    #opening-study.run .shards { animation: calibration-signal 1.1s steps(1, end) both; }
+    #opening-study.contracting .shards { animation: calibration-signal-out 1.1s steps(1, end) both; }
+    #opening-study .sacred-framework {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #opening-study .sacred-framework text {
+      fill: var(--intro-line);
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 400;
+      font-style: normal;
+      letter-spacing: 0.35px;
+      text-transform: none;
+      font-kerning: normal;
+      opacity: 0;
+    }
+    #opening-study.run .sacred-framework text { animation: plate-labels 1.1s ease both; }
+    #opening-study.contracting .sacred-framework text { animation: plate-unlabels 1.1s ease reverse both; }
+    #opening-study .sacred-framework path {
+      fill: none;
+      stroke: var(--intro-line);
+      stroke-width: 0.9;
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+      opacity: 0;
+    }
+    #opening-study.run .sacred-framework path { animation: schematic-draw 1.1s cubic-bezier(0.3, 0.1, 0.25, 1) 0s both; }
+    #opening-study.contracting .sacred-framework path { animation: schematic-undraw 1.1s cubic-bezier(0.3, 0.1, 0.25, 1) both; }
+    #opening-study.safari-vector.contracting .sacred-framework path {
+      animation: schematic-fade-out 1.1s cubic-bezier(0.3, 0.1, 0.25, 1) both;
+      stroke-dashoffset: 0;
+    }
+    #opening-study.safari-vector.art-finished .intro-art,
+    #opening-study.safari-vector.art-cleared .intro-art {
+      visibility: hidden;
+      opacity: 0;
+      transition: none;
+    }
+    #opening-study .sacred-framework .guides { stroke-width: 0.55; --strength: 0.28; --delay: 0s; }
+    #opening-study .sacred-framework .edges { stroke-width: 1; --strength: 0.65; --delay: 0.15s; }
+    #opening-study .sacred-framework .projection { stroke-width: 0.65; --strength: 0.52; --delay: 0.35s; }
+    #opening-study .sacred-framework .measure { stroke-width: 0.75; --strength: 0.6; --delay: 0.5s; }
+    #opening-study .sacred-framework .register { stroke-width: 1; --strength: 0.8; --delay: 0.65s; }
+    #opening-study .solid-construction { stroke-width: 0.7; --strength: 0.2; }
+    #opening-study .solid-hidden { stroke-width: 0.9; --strength: 0.28; }
+    #opening-study .platonic-solid .projection { stroke-width: 1.4; --strength: 0.65; }
+    #opening-study .platonic-solid .guides { display: none; }
+    #opening-study .spherical-reveal { transform-box: view-box; transform-origin: 500px 500px; transform: scale(0); }
+    #opening-study.run .spherical-reveal { animation: spherical-unfold 3.8s cubic-bezier(0.22, 0.5, 0.35, 1) both; }
+    #opening-study.contracting .spherical-reveal { animation: spherical-return 1.5s cubic-bezier(0.4, 0, 0.6, 1) both; }
+    #opening-study .sacred-framework,
+    #opening-study .field,
+    #opening-study .rail,
+    #opening-study .shards,
+    #opening-study .full-brand { transition: opacity 0.65s ease; }
+    #opening-study.art-cleared .sacred-framework,
+    #opening-study.art-cleared .field,
+    #opening-study.art-cleared .rail,
+    #opening-study.art-cleared .shards { opacity: 0 !important; }
+    #opening-study .intro-art {
+      position: absolute;
+      inset: 0;
+      mask-image: var(--opening-reveal-mask, url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201000%201000%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22h%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22white%22%2F%3E%3Cstop%20offset%3D%22.27%22%20stop-color%3D%22white%22%20stop-opacity%3D%22.98%22%2F%3E%3Cstop%20offset%3D%22.52%22%20stop-color%3D%22white%22%20stop-opacity%3D%22.46%22%2F%3E%3Cstop%20offset%3D%22.78%22%20stop-color%3D%22white%22%20stop-opacity%3D%22.09%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22white%22%20stop-opacity%3D%220%22%2F%3E%3C%2FradialGradient%3E%3Cfilter%20id%3D%22wash%22%20x%3D%22-50%25%22%20y%3D%22-50%25%22%20width%3D%22200%25%22%20height%3D%22200%25%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.008%20.016%22%20numOctaves%3D%223%22%20seed%3D%2223%22%20result%3D%22cloud%22%2F%3E%3CfeDisplacementMap%20in%3D%22SourceGraphic%22%20in2%3D%22cloud%22%20scale%3D%22240%22%20xChannelSelector%3D%22R%22%20yChannelSelector%3D%22G%22%2F%3E%3CfeGaussianBlur%20stdDeviation%3D%2223%22%2F%3E%3C%2Ffilter%3E%3C%2Fdefs%3E%3Cg%20filter%3D%22url%28%23wash%29%22%3E%3Cellipse%20cx%3D%22490%22%20cy%3D%22500%22%20rx%3D%22285%22%20ry%3D%22165%22%20transform%3D%22rotate%28-24%20490%20500%29%22%20fill%3D%22url%28%23h%29%22%2F%3E%3Cellipse%20cx%3D%22470%22%20cy%3D%22490%22%20rx%3D%22150%22%20ry%3D%22270%22%20transform%3D%22rotate%2828%20470%20490%29%22%20fill%3D%22url%28%23h%29%22%2F%3E%3Cellipse%20cx%3D%22550%22%20cy%3D%22480%22%20rx%3D%22215%22%20ry%3D%22140%22%20transform%3D%22rotate%2813%20550%20480%29%22%20fill%3D%22url%28%23h%29%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"));
+      mask-repeat: no-repeat;
+      mask-position: center;
+      mask-size: 0% 0%;
+    }
+    #opening-study.run .intro-art { animation: whole-art-grow 1.1s ease-in-out both; }
+    #opening-study.contracting .intro-art {
+      mask-image: radial-gradient(circle closest-side, white 0%, white 26%, rgba(255, 255, 255, 0.7) 34%, rgba(255, 255, 255, 0.25) 43%, rgba(255, 255, 255, 0.03) 53%, transparent 60%);
+      animation: whole-art-unreveal 1.1s linear both;
+    }
+    #opening-study .mobile-plate { display: none; }
+    #opening-study .mobile-intro-video {
+      display: none;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #080808;
+      pointer-events: none;
+    }
+    #opening-study.video-mode .mobile-intro-video { display: block; }
+    #opening-study.video-mode .intro-art { display: none !important; }
+    #opening-study.video-mode .intro-art * { animation: none !important; transition: none !important; }
+    @media (max-width: 820px) {
+      #opening-study .rail { width: 16px; top: 20%; bottom: 20%; }
+      #opening-study .rail.left { left: 4%; }
+      #opening-study .rail.right { right: 4%; width: 16px; }
+    }
+    @media (max-width: 600px) {
+      #opening-study .edge-panels text { display: none; }
+      #opening-study .rail.left { left: 3px; width: 5px; }
+      #opening-study .rail.right { right: 3px; width: 5px; }
+    }
+    @media (max-width: 600px) and (orientation: portrait) {
+      #opening-study .plate-layout { display: none; }
+      #opening-study .mobile-plate { display: block; }
+      #opening-study .mobile-plate text { fill: var(--intro-line); letter-spacing: 0.8px; }
+    }
+    @keyframes plate-labels { 0%, 18% { opacity: 0; } 60%, 100% { opacity: 0.65; } }
+    @keyframes plate-unlabels { 0%, 18% { opacity: 0; } 60%, 100% { opacity: 0.65; } }
+    @keyframes schematic-draw { 0% { stroke-dashoffset: 1; opacity: 0; } 8% { opacity: var(--strength, 0.65); } 100% { stroke-dashoffset: 0; opacity: var(--strength, 0.65); } }
+    @keyframes schematic-undraw { 0%, 45% { stroke-dashoffset: 0; opacity: var(--strength, 0.65); } 100% { stroke-dashoffset: -1; opacity: 0; } }
+    @keyframes schematic-fade-out { 0%, 45% { opacity: var(--strength, 0.65); } 100% { opacity: 0; } }
+    @keyframes spherical-unfold { from { transform: scale(0); } to { transform: scale(1); } }
+    @keyframes spherical-return { from { transform: scale(1); } to { transform: scale(0); } }
+    @keyframes whole-art-grow { from { mask-size: 0% 0%; } to { mask-size: var(--reveal-diameter) var(--reveal-diameter); } }
+    @keyframes whole-art-unreveal { 0% { mask-size: var(--reveal-diameter) var(--reveal-diameter); } 55% { mask-size: calc(var(--reveal-diameter) * 0.24) calc(var(--reveal-diameter) * 0.24); } 100% { mask-size: 0px 0px; } }
+    @keyframes rail-signal { 0% { opacity: 0; } 12% { opacity: 0.45; } 17% { opacity: 0.14; } 22% { opacity: 0.45; } 47% { opacity: 0.45; } 52% { opacity: 0.18; } 57% { opacity: 0.45; } 82% { opacity: 0.45; } 87% { opacity: 0.2; } 92%, 100% { opacity: 0.45; } }
+    @keyframes rail-signal-out { 0%, 100% { opacity: 0.45; } 25%, 70% { opacity: 0.18; } 32%, 77% { opacity: 0.45; } }
+    @keyframes calibration-signal { 0%, 25%, 50%, 75%, 100% { opacity: 0; } 17%, 42%, 67% { opacity: 0.48; } 21%, 46%, 71% { opacity: 0.16; } }
+    @keyframes calibration-signal-out { 0%, 35%, 75%, 100% { opacity: 0; } 28%, 68% { opacity: 0.35; } 31%, 71% { opacity: 0.1; } }
+    @media (prefers-reduced-motion: reduce) {
+      #opening-study .intro-art { mask-size: var(--reveal-diameter) var(--reveal-diameter); }
+      #opening-study .spherical-reveal { transform: scale(1); }
+      #opening-study { transition: none; }
+      #opening-study * { animation: none !important; }
+      #opening-study .full-brand { opacity: 0.6; }
+    }
+
+  </style>
+</head>
+<body>
+  <svg class="glass-filter-svg" xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true">
+    <defs>
+      <filter id="glass-distortion" x="0%" y="0%" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.008 0.008" numOctaves="2" seed="92" result="noise" />
+        <feGaussianBlur in="noise" stdDeviation="2" result="blurred" />
+        <feDisplacementMap in="SourceGraphic" in2="blurred" scale="77" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
+
+  <nav class="nav" id="viewerNav" aria-label="Main navigation">
+    <a href="/bio">Bio</a>
+    <a href="/fiction">Fiction</a>
+    <a href="/non-fiction">Non-Fiction</a>
+  </nav>
+
+  <main>
+    <!-- SCENE I: COVER -->
+    <section class="feature-page feature-page--cover scene-on" id="feature-hero" aria-label="Whispers of Heavenly Death">
+      <div class="cover-stack">
+        <div class="poster-frame">
+          <div class="poster-frame-inner">
+            <img src="/01_images/Posters/Whispers of Heavenly Death.webp?v=11" alt="Whispers of Heavenly Death poster" loading="eager">
+          </div>
+        </div>
+        <h1 class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Whispers of Heavenly Death</h1>
+        <div class="cover-below">
+          <p class="cover-facts">PSYCHOLOGICAL THRILLER · FEATURE · 117 PAGES</p>
+          <div class="action-row">
+            <a class="action-pill" href="/scripts/whispers-pitch-deck"><span>Pitch Deck</span></a>
+            <a class="action-pill" href="/scripts/whispers-of-heavenly-death"><span>Screenplay</span></a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCENE II: STORY -->
+    <section class="feature-page" id="story" aria-label="Whispers of Heavenly Death story">
+      <div class="feature-inner">
+        <img class="title-wordmark" src="/01_images/Logos/whispers-title-cropped.png?v=5" alt="Whispers of Heavenly Death" loading="lazy">
+        <div class="story-stack">
+          <h2 class="feature-heading">LOGLINE</h2>
+          <div class="story-copy">
+            <p>After his young son dies in a quiet East Texas town, a grieving mechanic’s search for answers uncovers a dark web of silence surrounding the boy’s church and therapist.</p>
+          </div>
+          <div class="action-row">
+            <a class="action-pill" href="/scripts/whispers-pitch-deck"><span>Pitch Deck</span></a>
+            <a class="action-pill" href="/scripts/whispers-of-heavenly-death"><span>Screenplay</span></a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLOSING MPM SEQUENCE -->
+    <section class="feature-page epk-return-home" id="feature-closing" aria-label="Return to cover"></section>
+  </main>
+
+  <button class="scroll-cue" id="scrollCue" type="button" aria-label="Scroll down">
+    <svg viewBox="0 0 40 28" aria-hidden="true">
+      <path class="cue-origin" pathLength="1" d="M17.5 3.5 H22.5 M20 1 V6"/>
+      <path class="cue-origin" pathLength="1" d="M20 1.5 A2 2 0 1 0 20 5.5 A2 2 0 1 0 20 1.5"/>
+      <path class="cue-axis" pathLength="1" d="M20 5.5 V22.5"/>
+      <path class="cue-arc" pathLength="1" d="M20 17.5 A14 14 0 0 1 9.5 12.8"/>
+      <path class="cue-arc" pathLength="1" d="M20 17.5 A14 14 0 0 0 30.5 12.8"/>
+      <path class="cue-tick" pathLength="1" d="M9.5 15.5 H12.5 M27.5 15.5 H30.5"/>
+      <path class="cue-arm" pathLength="1" d="M12.5 15.5 L20 22.5"/>
+      <path class="cue-arm" pathLength="1" d="M27.5 15.5 L20 22.5"/>
+      <path class="cue-reg" pathLength="1" d="M18.8 25.5 H21.2 M20 24.3 V26.7"/>
+    </svg>
+  </button>
+
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const nav = document.getElementById("viewerNav");
+      const scenes = Array.from(document.querySelectorAll("main > section.feature-page"));
+      const coverAnchor = document.querySelector("#feature-hero .poster-frame");
+      const coverPoster = document.querySelector("#feature-hero .poster-frame img");
+
+      let idx = 0;
+      let lastFire = 0;
+      let sceneTransitionUntil = 0;
+      const OUT = 380;
+      const REFRACTORY = 680;
+      const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const isZoomed = () =>
+        window.visualViewport && Math.abs(window.visualViewport.scale - 1) > 0.01;
+
+      function placeHeader() {
+        const viewport = window.visualViewport;
+        if (viewport && Math.abs(viewport.scale - 1) > 0.01) return;
+        const vw = window.innerWidth;
+        const vh = viewport ? viewport.height : window.innerHeight;
+        root.style.setProperty("--viewer-height", vh + "px");
+        if (!nav) return;
+        const navH = nav.offsetHeight || (vw <= 900 ? 38 : 47);
+        let frameTop, top;
+        if (vw <= 820) {
+          const navW = Math.min(354, vw - 88);
+          const frameH = (navW - 16) * (3670 / 2500) + 14;
+          const innerH = frameH + 119;
+          frameTop = (vh - innerH) / 2 + 63;
+          top = Math.max(12, Math.round(frameTop - navH - 14));
+          nav.style.removeProperty("width");
+        } else {
+          const imgW = Math.min(0.72 * vw, 430);
+          const frameH = imgW * (3670 / 2500) + 22;
+          const innerH = frameH + 77.5;
+          frameTop = (vh - innerH) / 2;
+          top = Math.max(12, Math.round(frameTop - navH - 24));
+          nav.style.width = Math.round(imgW + 22) + "px";
+        }
+        root.style.setProperty("--portrait-frame-top", frameTop + "px");
+        nav.style.top = top + "px";
+        root.style.setProperty("--nav-top", top + "px");
+      }
+
+      function go(n) {
+        if (Date.now() < sceneTransitionUntil) return;
+        n = Math.max(0, Math.min(scenes.length - 1, n));
+        if (n === idx) return;
+        const out = scenes[idx];
+        const nextScene = scenes[n];
+        if (out.classList.contains("epk-return-home")) window.hideFeatureClosing?.();
+        sceneTransitionUntil = Date.now() + REFRACTORY;
+        lastFire = Date.now();
+        const direction = n > idx ? 1 : -1;
+
+        if (!reduced()) {
+          out.animate(
+            [{ translate: "0 0" }, { translate: "0 " + -direction * 8 + "px" }],
+            { duration: 300, easing: "ease-in" },
+          );
+        }
+        out.classList.add("scene-out");
+        out.classList.remove("scene-on");
+        setTimeout(() => out.classList.remove("scene-out"), 340);
+
+        idx = n;
+        setTimeout(() => {
+          if (idx !== n) return;
+          nextScene.classList.add("scene-on");
+          if (nextScene.classList.contains("epk-return-home")) {
+            window.playFeatureClosing?.();
+          } else if (!reduced()) {
+            nextScene.animate(
+              [{ translate: "0 " + direction * 8 + "px" }, { translate: "0 0" }],
+              { duration: 460, easing: "cubic-bezier(.2, .7, .2, 1)" },
+            );
+          }
+        }, OUT);
+
+        if (nav) nav.classList.toggle("hidden", n > 0);
+        const cue = document.getElementById("scrollCue");
+        if (cue) {
+          cue.classList.add("is-hidden");
+          if (n === 0) {
+            setTimeout(() => {
+              if (idx !== 0) return;
+              placeFeatureCue();
+              cue.classList.remove("is-hidden", "cue-draw");
+              void cue.offsetWidth;
+              cue.classList.add("cue-draw");
+            }, OUT);
+          }
+        }
+      }
+
+      window.returnToFeatureCover = () => {
+        sceneTransitionUntil = 0;
+        go(0);
+      };
+      window.featureGo = (target) => {
+        const i = typeof target === "number" ? target : scenes.findIndex((s) => s.id === target);
+        if (i >= 0) go(i);
+      };
+
+      const next = () => go(idx + 1);
+      const prev = () => go(idx - 1);
+      function placeFeatureCue() {
+        const cue = document.getElementById("scrollCue");
+        const below = document.querySelector("#feature-hero .cover-below");
+        if (!cue) return;
+        if (window.innerWidth <= 820 || !below) {
+          cue.style.removeProperty("top");
+          cue.style.removeProperty("bottom");
+          return;
+        }
+        const vh = window.innerHeight;
+        const bot = below.getBoundingClientRect().bottom;
+        if (bot > 0) {
+          cue.style.top = Math.min(vh - 30, Math.round(bot + 16)) + "px";
+          cue.style.bottom = "auto";
+        }
+      }
+      document.getElementById("scrollCue")?.addEventListener("click", next);
+      addEventListener("resize", placeFeatureCue);
+      setTimeout(() => {
+        placeFeatureCue();
+        const cue = document.getElementById("scrollCue");
+        if (cue && idx === 0) {
+          cue.classList.remove("cue-draw");
+          void cue.offsetWidth;
+          cue.classList.add("cue-draw");
+        }
+      }, 150);
+
+      let recent = [];
+      let accSlow = 0;
+      let prevAbs = 0;
+      let slowDir = 0;
+
+      addEventListener(
+        "wheel",
+        (e) => {
+          if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+          e.preventDefault();
+          if (root.classList.contains("closing-pending")) return;
+          const d = e.deltaY;
+          if (!d) return;
+          const now = Date.now();
+          const dir = d > 0 ? 1 : -1;
+          const abs = Math.abs(d);
+          recent.push({ t: now, d });
+          while (recent.length && now - recent[0].t > 160) recent.shift();
+          if (now - lastFire < REFRACTORY) { accSlow = 0; prevAbs = abs; return; }
+          let sum = 0;
+          for (let k = 0; k < recent.length; k++) {
+            if ((recent[k].d > 0 ? 1 : -1) === dir) sum += recent[k].d;
+          }
+          if (abs >= 30 && Math.abs(sum) >= 90) {
+            recent = []; accSlow = 0; prevAbs = abs;
+            (dir > 0 ? next : prev)();
+            return;
+          }
+          if (dir !== slowDir) { accSlow = 0; slowDir = dir; }
+          if (abs <= 28 && abs >= prevAbs) accSlow += d;
+          prevAbs = abs;
+          if (Math.abs(accSlow) >= 140) {
+            recent = []; accSlow = 0;
+            (dir > 0 ? next : prev)();
+          }
+        },
+        { passive: false },
+      );
+
+      addEventListener("keydown", (e) => {
+        if (root.classList.contains("closing-pending")) return;
+        const downKeys = ["ArrowDown", "PageDown", " ", "ArrowRight"];
+        const upKeys = ["ArrowUp", "PageUp", "ArrowLeft"];
+        if (e.key === "Home") { e.preventDefault(); go(0); return; }
+        if (e.key === "End") { e.preventDefault(); go(scenes.length - 2); return; }
+        if (downKeys.includes(e.key)) {
+          e.preventDefault();
+          if (Date.now() - lastFire > REFRACTORY) next();
+        } else if (upKeys.includes(e.key)) {
+          e.preventDefault();
+          if (Date.now() - lastFire > REFRACTORY) prev();
+        }
+      });
+
+      let touchStart = null;
+      function advanceTouch(point) {
+        const start = touchStart;
+        if (!start || start.consumed || start.scene !== idx || !point || isZoomed()) return;
+        const dy = start.y - point.clientY;
+        const dx = start.x - point.clientX;
+        if (Math.abs(dy) < 40 || Math.abs(dy) <= Math.abs(dx)) return;
+        start.consumed = true;
+        if (dy > 0) next(); else prev();
+      }
+      document.addEventListener("touchstart", (e) => {
+        const t = e.touches[0];
+        const edge = t && (t.clientX < 32 || t.clientX > window.innerWidth - 32);
+        touchStart =
+          e.touches.length === 1 && !edge && !isZoomed() && !root.classList.contains("closing-pending") && Date.now() >= sceneTransitionUntil
+            ? { x: t.clientX, y: t.clientY, scene: idx, consumed: false }
+            : null;
+      }, { passive: true, capture: true });
+      document.addEventListener("touchmove", (e) => {
+        if (!touchStart || e.touches.length !== 1 || isZoomed()) { touchStart = null; return; }
+        const dx = Math.abs(touchStart.x - e.touches[0].clientX);
+        const dy = Math.abs(touchStart.y - e.touches[0].clientY);
+        if (dx > dy) return;
+        if (e.cancelable) e.preventDefault();
+        advanceTouch(e.touches[0]);
+      }, { passive: false, capture: true });
+      document.addEventListener("touchcancel", () => { touchStart = null; }, { passive: true, capture: true });
+      document.addEventListener("touchend", (e) => {
+        if (e.touches.length === 0) advanceTouch(e.changedTouches[0]);
+        touchStart = null;
+      }, { passive: true, capture: true });
+
+      addEventListener("resize", placeHeader);
+      window.visualViewport?.addEventListener("resize", placeHeader);
+      window.visualViewport?.addEventListener("scroll", placeHeader);
+      addEventListener("pageshow", placeHeader);
+      if (coverPoster) coverPoster.addEventListener("load", placeHeader);
+      if (window.ResizeObserver && coverAnchor) new ResizeObserver(placeHeader).observe(coverAnchor);
+      if (document.fonts) document.fonts.ready.then(placeHeader);
+      setTimeout(placeHeader, 300);
+      setTimeout(placeHeader, 1200);
+      placeHeader();
+
+      root.classList.add("feature-viewer-ready");
+    })();
+  </script>
+  <div aria-label="Monos Pros Monon opening animation" id="opening-study" role="region"><video aria-hidden="true" class="mobile-intro-video" disablepictureinpicture="" muted="" playsinline="" preload="none"></video><div class="intro-art"><div aria-hidden="true" class="field"></div><div aria-hidden="true" class="rail left"></div><div aria-hidden="true" class="rail right"></div><div aria-hidden="true" class="scan left"></div><div aria-hidden="true" class="scan right"></div><div aria-hidden="true" class="shards"></div><svg aria-hidden="true" class="sacred-framework" preserveaspectratio="none" viewbox="0 0 1000 618"><defs><lineargradient id="sweep-feather-left"><stop offset="0" stop-color="black"></stop><stop offset=".12" stop-color="white"></stop></lineargradient><lineargradient id="sweep-feather-right"><stop offset=".88" stop-color="white"></stop><stop offset="1" stop-color="black"></stop></lineargradient><radialgradient id="spherical-reveal-fade"><stop offset="0" stop-color="white"></stop><stop offset=".5" stop-color="white"></stop><stop offset=".76" stop-color="#999"></stop><stop offset="1" stop-color="black"></stop></radialgradient><mask height="3000" id="opening-sweep" maskunits="userSpaceOnUse" width="3000" x="-1000" y="-1000"><circle class="spherical-reveal" cx="500" cy="500" fill="url(#spherical-reveal-fade)" r="1400"></circle></mask><radialgradient id="opening-soft-fade"><stop offset="0" stop-color="black"></stop><stop offset=".40" stop-color="black"></stop><stop offset="1" stop-color="white"></stop></radialgradient><mask height="1000" id="opening-soft-clearance" maskunits="userSpaceOnUse" width="1000" x="0" y="0"><rect fill="white" height="1000" width="1000"></rect><ellipse cx="500" cy="309" fill="url(#opening-soft-fade)" rx="145" ry="90"></ellipse></mask><mask height="1000" id="opening-logo-clearance" maskunits="userSpaceOnUse" width="1000" x="0" y="0"><rect fill="white" height="1000" width="1000"></rect><rect fill="black" height="198" id="opening-logo-exclusion" width="440" x="280" y="210"></rect></mask></defs><g class="plate-layout"><g class="central-plate" transform="translate(0 191)"><g mask="url(#opening-soft-clearance)"><path class="projection" d="M254.000 309.000 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.32s"></path><path class="projection" d="M295.000 380.014 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.32s"></path><path class="projection" d="M336.000 451.028 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.32s"></path><path class="projection" d="M295.000 237.986 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.32s"></path><path class="projection" d="M336.000 309.000 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.21s"></path><path class="projection" d="M377.000 380.014 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.21s"></path><path class="projection" d="M418.000 451.028 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.32s"></path><path class="projection" d="M336.000 166.972 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.32s"></path><path class="projection" d="M377.000 237.986 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.21s"></path><path class="projection" d="M418.000 309.000 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.1s"></path><path class="projection" d="M459.000 380.014 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.21s"></path><path class="projection" d="M500.000 451.028 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.32s"></path><path class="projection" d="M418.000 166.972 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.32s"></path><path class="projection" d="M459.000 237.986 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.21s"></path><path class="projection" d="M500.000 309.000 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.21s"></path><path class="projection" d="M541.000 380.014 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.32s"></path><path class="projection" d="M500.000 166.972 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.32s"></path><path class="projection" d="M541.000 237.986 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.32s"></path><path class="projection" d="M582.000 309.000 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.32s"></path><path class="guides" d="M336.000 309.000 a164 164 0 1 0 328 0 a164 164 0 1 0 -328 0" pathlength="1" style="--delay:0.05s"></path><path class="guides" d="M254.000 309.000 a246 246 0 1 0 492 0 a246 246 0 1 0 -492 0" pathlength="1" style="--delay:0.05s"></path><path class="guides" d="M500 309 L642.03 391.00" pathlength="1" style="--delay:0.2s"></path><path class="register" d="M639.03 391.00 H645.03 M642.03 388.00 V394.00" pathlength="1" style="--delay:0.6s"></path><path class="guides" d="M500 309 L500.00 473.00" pathlength="1" style="--delay:0.2s"></path><path class="register" d="M497.00 473.00 H503.00 M500.00 470.00 V476.00" pathlength="1" style="--delay:0.6s"></path><path class="guides" d="M500 309 L357.97 391.00" pathlength="1" style="--delay:0.2s"></path><path class="register" d="M354.97 391.00 H360.97 M357.97 388.00 V394.00" pathlength="1" style="--delay:0.6s"></path><path class="guides" d="M500 309 L357.97 227.00" pathlength="1" style="--delay:0.2s"></path><path class="register" d="M354.97 227.00 H360.97 M357.97 224.00 V230.00" pathlength="1" style="--delay:0.6s"></path><path class="guides" d="M500 309 L500.00 145.00" pathlength="1" style="--delay:0.2s"></path><path class="register" d="M497.00 145.00 H503.00 M500.00 142.00 V148.00" pathlength="1" style="--delay:0.6s"></path><path class="guides" d="M500 309 L642.03 227.00" pathlength="1" style="--delay:0.2s"></path><path class="register" d="M639.03 227.00 H645.03 M642.03 224.00 V230.00" pathlength="1" style="--delay:0.6s"></path><path class="guides" d="M210 309 H790 M500 25 V593" pathlength="1" style="--delay:0s"></path><path class="measure" d="M230 65 V553 M770 65 V553 M224 65 H236 M224 553 H236 M764 65 H776 M764 553 H776 M254 564 H746 M254 558 V570 M418 558 V570 M582 558 V570 M746 558 V570" pathlength="1" style="--delay:0.4s"></path><path class="measure" d="M254 50 H746 M254 44 V56 M500 44 V56 M746 44 V56 M204 95 H245 M755 95 H796 M204 523 H245 M755 523 H796" pathlength="1" style="--delay:0.3s"></path></g></g><g class="edge-panels"><g class="pentagon-study"><path class="projection" d="M105.000 811.000 L165.868 855.223 L142.618 926.777 L67.382 926.777 L44.132 855.223 Z" pathlength="1"></path><path class="guides" d="M105.000 811.000 L142.618 926.777 M165.868 855.223 L67.382 926.777 M142.618 926.777 L44.132 855.223 M67.382 926.777 L105.000 811.000 M44.132 855.223 L165.868 855.223 M105 803 V943 M33 875 H177" pathlength="1"></path><path class="measure" d="M44 935 H166 M44 931 V939 M166 931 V939" pathlength="1"></path></g><g class="upper-study"><path class="projection" d="M635 65 L592 139 H678 Z" pathlength="1"></path><path class="guides" d="M635 55 V145 M584 139 H686" pathlength="1"></path><path class="register" d="M634.0 82 H636.0" pathlength="1"></path><path class="register" d="M626.5 96 H628.5" pathlength="1"></path><path class="register" d="M641.5 96 H643.5" pathlength="1"></path><path class="register" d="M619.0 110 H621.0" pathlength="1"></path><path class="register" d="M634.0 110 H636.0" pathlength="1"></path><path class="register" d="M649.0 110 H651.0" pathlength="1"></path><path class="register" d="M611.5 124 H613.5" pathlength="1"></path><path class="register" d="M626.5 124 H628.5" pathlength="1"></path><path class="register" d="M641.5 124 H643.5" pathlength="1"></path><path class="register" d="M656.5 124 H658.5" pathlength="1"></path><text font-size="8" text-anchor="middle" x="635" y="160">TETRACTYS</text></g><g transform="translate(47 0)"><path class="projection" d="M263 102 a37 37 0 1 0 74 0 a37 37 0 1 0 -74 0" pathlength="1"></path><path class="projection" d="M300 102 a37 37 0 1 0 74 0 a37 37 0 1 0 -74 0" pathlength="1"></path><path class="measure" d="M255 102 H382" pathlength="1"></path></g><text font-size="11" style="letter-spacing:0" text-anchor="middle" x="132" y="83">φ = (1 + √5) / 2</text><text font-size="11" style="letter-spacing:0" text-anchor="middle" x="132" y="117">φ = 1.6180339887…</text><text font-size="11" style="letter-spacing:0" text-anchor="middle" x="132" y="151">1/φ = φ − 1</text><text font-size="8.5" style="letter-spacing:0" text-anchor="middle" x="907" y="75">1/φ = 0.6180339887…</text><text font-size="8.5" style="letter-spacing:0" text-anchor="middle" x="907" y="98">√2 = 1.4142135623</text><text font-size="8.5" style="letter-spacing:0" text-anchor="middle" x="907" y="121">√3 = 1.7320508076</text><text font-size="8.5" style="letter-spacing:0" text-anchor="middle" x="907" y="144">π = 3.1415926535</text><text font-size="8.5" style="letter-spacing:0" text-anchor="middle" x="907" y="167">e = 2.7182818285</text><path class="measure" d="M790.0 820.0 h165.0 v101.97560814373264 h-165.0 Z M891.9756081437326 820.0 V921.9756081437326 M891.9756081437326 883.0243918562674 H955.0 M916.0487837125347 883.0243918562674 V921.9756081437326 M891.9756081437326 897.9024325749306 H916.0487837125347 M906.8536488623959 883.0243918562674 V897.9024325749306 M906.8536488623959 892.2195267064062 H916.0487837125347 M910.3658778440104 892.2195267064062 V897.9024325749306 M906.8536488623959 894.3902035933161 H910.3658778440104 M909.0243257493057 892.2195267064062 V894.3902035933161 M909.0243257493057 893.5610788011109 H910.3658778440104" pathlength="1"></path><path class="projection" d="M790.0 921.9756081437326 A101.975608 101.975608 0 0 1 891.975608 820.000000 A63.024392 63.024392 0 0 1 955.000000 883.024392 A38.951216 38.951216 0 0 1 916.048784 921.975608 A24.073176 24.073176 0 0 1 891.975608 897.902433 A14.878041 14.878041 0 0 1 906.853649 883.024392 A9.195135 9.195135 0 0 1 916.048784 892.219527 A5.682906 5.682906 0 0 1 910.365878 897.902433 A3.512229 3.512229 0 0 1 906.853649 894.390204 A2.170677 2.170677 0 0 1 909.024326 892.219527 A1.341552 1.341552 0 0 1 910.365878 893.561079" pathlength="1"></path><g class="right-column-additions"><path class="projection" d="M884 505 a38 38 0 1 0 76 0 a38 38 0 1 0 -76 0" pathlength="1"></path><path class="projection" d="M884 467 H960 V543 H884 Z M922 451 L976 505 L922 559 L868 505 Z" pathlength="1"></path><path class="projection" d="M871 705 a34 34 0 1 0 68 0 a34 34 0 1 0 -68 0" pathlength="1"></path><path class="projection" d="M905 705 a34 34 0 1 0 68 0 a34 34 0 1 0 -68 0" pathlength="1"></path><path class="guides" d="M869 505 H975 M922 451 V559" pathlength="1"></path><path class="guides" d="M869 705 H975 M922 651 V759" pathlength="1"></path></g><path class="measure" d="M15 15 H985 V985 H15 Z M15 205 H250 M750 205 H985 M15 795 H250 M750 795 H985 M150 205 V795 M850 205 V795" pathlength="1"></path><text font-size="8" text-anchor="middle" x="365" y="160">VESICA PISCIS</text><text font-size="9" x="34" y="230">PLATONIC SOLIDS</text><g class="platonic-solid" transform="translate(50 250) scale(.6)"><path class="solid-construction" d="M50 -5 V103 M-5 50 H105 M1 50 A49 49 0 1 0 99 50 A49 49 0 1 0 1 50" pathlength="1"></path><path class="solid-hidden" d="M4 86 L50 52 L96 86 M50 4 V94" pathlength="1"></path><path class="projection" d="M50 4 L4 86 H96 Z M50 4 V63 L4 86 M50 63 L96 86" pathlength="1"></path></g><text font-size="7.5" style="letter-spacing:0" text-anchor="middle" x="80" y="324">TETRAHEDRON</text><g class="platonic-solid" transform="translate(50 354) scale(.6)"><path class="solid-construction" d="M50 -5 V103 M-5 50 H105 M1 50 A49 49 0 1 0 99 50 A49 49 0 1 0 1 50" pathlength="1"></path><path class="solid-hidden" d="M29 10 V73 H92 M29 73 L8 89" pathlength="1"></path><path class="projection" d="M8 26 H71 V89 H8 Z M8 26 L29 10 H92 V73 L71 89 M71 26 L92 10" pathlength="1"></path></g><text font-size="7.5" style="letter-spacing:0" text-anchor="middle" x="80" y="428">CUBE</text><g class="platonic-solid" transform="translate(50 458) scale(.6)"><path class="solid-construction" d="M50 -5 V103 M-5 50 H105 M1 50 A49 49 0 1 0 99 50 A49 49 0 1 0 1 50" pathlength="1"></path><path class="solid-hidden" d="M4 49 L60 36 L96 49 M50 3 L60 36 L50 97" pathlength="1"></path><path class="projection" d="M50 3 L4 49 L50 97 L96 49 Z M50 3 V60 L4 49 M50 60 L96 49 M50 60 V97" pathlength="1"></path></g><text font-size="7.5" style="letter-spacing:0" text-anchor="middle" x="80" y="532">OCTAHEDRON</text><g class="platonic-solid" transform="translate(50 562) scale(.6)"><path class="solid-construction" d="M50 -5 V103 M-5 50 H105 M1 50 A49 49 0 1 0 99 50 A49 49 0 1 0 1 50" pathlength="1"></path><path class="solid-hidden" d="M10 26 L50 18 L90 26 M10 74 L50 78 L90 74 M50 18 V97" pathlength="1"></path><path class="projection" d="M50 3 L10 26 V74 L50 97 L90 74 V26 Z M50 3 L23 33 H77 Z M10 26 L23 33 L50 78 L10 74 M77 33 L90 26 M77 33 L50 78 L90 74 M50 78 V97 M23 33 H77" pathlength="1"></path></g><text font-size="7.5" style="letter-spacing:0" text-anchor="middle" x="80" y="636">ICOSAHEDRON</text><g class="platonic-solid" transform="translate(50 666) scale(.6)"><path class="solid-construction" d="M50 -5 V103 M-5 50 H105 M1 50 A49 49 0 1 0 99 50 A49 49 0 1 0 1 50" pathlength="1"></path><path class="solid-hidden" d="M9 25 L50 50 L91 25 M50 3 V97 M3 56 L50 50 L97 56" pathlength="1"></path><path class="projection" d="M50 3 L73 8 L91 25 L97 56 L78 88 L50 97 L22 88 L3 56 L9 25 L27 8 Z M27 8 L33 23 H67 L73 8 M33 23 L22 50 L3 56 M67 23 L78 50 L97 56 M22 50 L36 73 H64 L78 50 M36 73 L22 88 M64 73 L78 88" pathlength="1"></path></g><text font-size="7.5" style="letter-spacing:0" text-anchor="middle" x="80" y="740">DODECAHEDRON</text><path class="projection" d="M909 307 a13 13 0 1 0 26 0 a13 13 0 1 0 -26 0" pathlength="1"></path><path class="projection" d="M952.0 307.0 a13 13 0 1 0 26 0 a13 13 0 1 0 -26 0" pathlength="1"></path><path class="projection" d="M930.5 344.24 a13 13 0 1 0 26 0 a13 13 0 1 0 -26 0" pathlength="1"></path><path class="projection" d="M887.5 344.24 a13 13 0 1 0 26 0 a13 13 0 1 0 -26 0" pathlength="1"></path><path class="projection" d="M866.0 307.0 a13 13 0 1 0 26 0 a13 13 0 1 0 -26 0" pathlength="1"></path><path class="projection" d="M887.5 269.76 a13 13 0 1 0 26 0 a13 13 0 1 0 -26 0" pathlength="1"></path><path class="projection" d="M930.5 269.76 a13 13 0 1 0 26 0 a13 13 0 1 0 -26 0" pathlength="1"></path><path class="guides" d="M922.00 307.00 L965.00 307.00" pathlength="1"></path><path class="guides" d="M922.00 307.00 L943.50 344.24" pathlength="1"></path><path class="guides" d="M922.00 307.00 L900.50 344.24" pathlength="1"></path><path class="guides" d="M922.00 307.00 L879.00 307.00" pathlength="1"></path><path class="guides" d="M922.00 307.00 L900.50 269.76" pathlength="1"></path><path class="guides" d="M922.00 307.00 L943.50 269.76" pathlength="1"></path><path class="guides" d="M965.00 307.00 L943.50 344.24" pathlength="1"></path><path class="guides" d="M965.00 307.00 L900.50 344.24" pathlength="1"></path><path class="guides" d="M965.00 307.00 L879.00 307.00" pathlength="1"></path><path class="guides" d="M965.00 307.00 L900.50 269.76" pathlength="1"></path><path class="guides" d="M965.00 307.00 L943.50 269.76" pathlength="1"></path><path class="guides" d="M943.50 344.24 L900.50 344.24" pathlength="1"></path><path class="guides" d="M943.50 344.24 L879.00 307.00" pathlength="1"></path><path class="guides" d="M943.50 344.24 L900.50 269.76" pathlength="1"></path><path class="guides" d="M943.50 344.24 L943.50 269.76" pathlength="1"></path><path class="guides" d="M900.50 344.24 L879.00 307.00" pathlength="1"></path><path class="guides" d="M900.50 344.24 L900.50 269.76" pathlength="1"></path><path class="guides" d="M900.50 344.24 L943.50 269.76" pathlength="1"></path><path class="guides" d="M879.00 307.00 L900.50 269.76" pathlength="1"></path><path class="guides" d="M879.00 307.00 L943.50 269.76" pathlength="1"></path><path class="guides" d="M900.50 269.76 L943.50 269.76" pathlength="1"></path><text font-size="9" style="letter-spacing:.35px" text-anchor="middle" x="105" y="950">PENTAGON</text><text font-size="7" style="letter-spacing:.35px" text-anchor="middle" x="105" y="970">φ : 1</text><text font-size="9" style="letter-spacing:.35px" text-anchor="middle" x="872.5" y="950">GOLDEN RATIO</text><text font-size="7" style="letter-spacing:.35px" text-anchor="middle" x="872.5" y="970">0, 1, 1, 2, 3, 5, 8, 13, 21…</text><path class="measure" d="M310 913 H690 M310 905 V934 M455 905 V934 M545 905 V934 M690 905 V934 M310 930 H690" pathlength="1"></path><text font-size="8" style="letter-spacing:0" text-anchor="middle" x="382.5" y="902">0.618</text><text font-size="8" style="letter-spacing:0" text-anchor="middle" x="500" y="902">1.000</text><text font-size="8" style="letter-spacing:0" text-anchor="middle" x="617.5" y="902">1.618</text><text font-size="8" style="letter-spacing:.35px" text-anchor="middle" x="500" y="924">3.236</text><text font-size="9" style="letter-spacing:.35px" text-anchor="middle" x="500" y="950">DIVINE PROPORTION</text><path class="projection" d="M15 25 a10 10 0 1 0 20 0 a10 10 0 1 0 -20 0" pathlength="1"></path><path class="register" d="M7 25 H43 M25 7 V43" pathlength="1"></path><path class="projection" d="M965 25 a10 10 0 1 0 20 0 a10 10 0 1 0 -20 0" pathlength="1"></path><path class="register" d="M957 25 H993 M975 7 V43" pathlength="1"></path><path class="projection" d="M15 975 a10 10 0 1 0 20 0 a10 10 0 1 0 -20 0" pathlength="1"></path><path class="register" d="M7 975 H43 M25 957 V993" pathlength="1"></path><path class="projection" d="M965 975 a10 10 0 1 0 20 0 a10 10 0 1 0 -20 0" pathlength="1"></path><path class="register" d="M957 975 H993 M975 957 V993" pathlength="1"></path></g></g><g class="mobile-plate"><path class="guides" d="M30 90 V35 H180 M820 35 H970 V90 M30 1810 V1865 H180 M820 1865 H970 V1810 M65 400 H935 M65 1450 H935" pathlength="1"></path><text font-size="23" text-anchor="middle" x="500" y="105">φ = (1 + √5) / 2    ·    1 : 1.618</text><g class="central-plate" transform="translate(-250 486.5) scale(1.5)"><g mask="url(#opening-soft-clearance)"><path class="projection" d="M254.000 309.000 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.32s"></path><path class="projection" d="M295.000 380.014 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.32s"></path><path class="projection" d="M336.000 451.028 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.32s"></path><path class="projection" d="M295.000 237.986 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.32s"></path><path class="projection" d="M336.000 309.000 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.21s"></path><path class="projection" d="M377.000 380.014 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.21s"></path><path class="projection" d="M418.000 451.028 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.32s"></path><path class="projection" d="M336.000 166.972 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.32s"></path><path class="projection" d="M377.000 237.986 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.21s"></path><path class="projection" d="M418.000 309.000 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.1s"></path><path class="projection" d="M459.000 380.014 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.21s"></path><path class="projection" d="M500.000 451.028 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.32s"></path><path class="projection" d="M418.000 166.972 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.32s"></path><path class="projection" d="M459.000 237.986 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.21s"></path><path class="projection" d="M500.000 309.000 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.21s"></path><path class="projection" d="M541.000 380.014 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.32s"></path><path class="projection" d="M500.000 166.972 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.32s"></path><path class="projection" d="M541.000 237.986 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.32s"></path><path class="projection" d="M582.000 309.000 a82 82 0 1 0 164 0 a82 82 0 1 0 -164 0" pathlength="1" style="--delay:0.32s"></path><path class="guides" d="M336.000 309.000 a164 164 0 1 0 328 0 a164 164 0 1 0 -328 0" pathlength="1" style="--delay:0.05s"></path><path class="guides" d="M254.000 309.000 a246 246 0 1 0 492 0 a246 246 0 1 0 -492 0" pathlength="1" style="--delay:0.05s"></path><path class="guides" d="M500 309 L642.03 391.00" pathlength="1" style="--delay:0.2s"></path><path class="register" d="M639.03 391.00 H645.03 M642.03 388.00 V394.00" pathlength="1" style="--delay:0.6s"></path><path class="guides" d="M500 309 L500.00 473.00" pathlength="1" style="--delay:0.2s"></path><path class="register" d="M497.00 473.00 H503.00 M500.00 470.00 V476.00" pathlength="1" style="--delay:0.6s"></path><path class="guides" d="M500 309 L357.97 391.00" pathlength="1" style="--delay:0.2s"></path><path class="register" d="M354.97 391.00 H360.97 M357.97 388.00 V394.00" pathlength="1" style="--delay:0.6s"></path><path class="guides" d="M500 309 L357.97 227.00" pathlength="1" style="--delay:0.2s"></path><path class="register" d="M354.97 227.00 H360.97 M357.97 224.00 V230.00" pathlength="1" style="--delay:0.6s"></path><path class="guides" d="M500 309 L500.00 145.00" pathlength="1" style="--delay:0.2s"></path><path class="register" d="M497.00 145.00 H503.00 M500.00 142.00 V148.00" pathlength="1" style="--delay:0.6s"></path><path class="guides" d="M500 309 L642.03 227.00" pathlength="1" style="--delay:0.2s"></path><path class="register" d="M639.03 227.00 H645.03 M642.03 224.00 V230.00" pathlength="1" style="--delay:0.6s"></path><path class="guides" d="M210 309 H790 M500 25 V593" pathlength="1" style="--delay:0s"></path><path class="measure" d="M230 65 V553 M770 65 V553 M224 65 H236 M224 553 H236 M764 65 H776 M764 553 H776 M254 564 H746 M254 558 V570 M418 558 V570 M582 558 V570 M746 558 V570" pathlength="1" style="--delay:0.4s"></path><path class="measure" d="M254 50 H746 M254 44 V56 M500 44 V56 M746 44 V56 M204 95 H245 M755 95 H796 M204 523 H245 M755 523 H796" pathlength="1" style="--delay:0.3s"></path></g></g><g class="platonic-solid" transform="translate(90 450) scale(.8)"><path class="solid-construction" d="M50 -5 V103 M-5 50 H105 M1 50 A49 49 0 1 0 99 50 A49 49 0 1 0 1 50" pathlength="1"></path><path class="solid-hidden" d="M4 86 L50 52 L96 86 M50 4 V94" pathlength="1"></path><path class="projection" d="M50 4 L4 86 H96 Z M50 4 V63 L4 86 M50 63 L96 86" pathlength="1"></path></g><g class="platonic-solid" transform="translate(275 450) scale(.8)"><path class="solid-construction" d="M50 -5 V103 M-5 50 H105 M1 50 A49 49 0 1 0 99 50 A49 49 0 1 0 1 50" pathlength="1"></path><path class="solid-hidden" d="M29 10 V73 H92 M29 73 L8 89" pathlength="1"></path><path class="projection" d="M8 26 H71 V89 H8 Z M8 26 L29 10 H92 V73 L71 89 M71 26 L92 10" pathlength="1"></path></g><g class="platonic-solid" transform="translate(460 450) scale(.8)"><path class="solid-construction" d="M50 -5 V103 M-5 50 H105 M1 50 A49 49 0 1 0 99 50 A49 49 0 1 0 1 50" pathlength="1"></path><path class="solid-hidden" d="M4 49 L60 36 L96 49 M50 3 L60 36 L50 97" pathlength="1"></path><path class="projection" d="M50 3 L4 49 L50 97 L96 49 Z M50 3 V60 L4 49 M50 60 L96 49 M50 60 V97" pathlength="1"></path></g><g class="platonic-solid" transform="translate(645 450) scale(.8)"><path class="solid-construction" d="M50 -5 V103 M-5 50 H105 M1 50 A49 49 0 1 0 99 50 A49 49 0 1 0 1 50" pathlength="1"></path><path class="solid-hidden" d="M10 26 L50 18 L90 26 M10 74 L50 78 L90 74 M50 18 V97" pathlength="1"></path><path class="projection" d="M50 3 L10 26 V74 L50 97 L90 74 V26 Z M50 3 L23 33 H77 Z M10 26 L23 33 L50 78 L10 74 M77 33 L90 26 M77 33 L50 78 L90 74 M50 78 V97 M23 33 H77" pathlength="1"></path></g><g class="platonic-solid" transform="translate(830 450) scale(.8)"><path class="solid-construction" d="M50 -5 V103 M-5 50 H105 M1 50 A49 49 0 1 0 99 50 A49 49 0 1 0 1 50" pathlength="1"></path><path class="solid-hidden" d="M9 25 L50 50 L91 25 M50 3 V97 M3 56 L50 50 L97 56" pathlength="1"></path><path class="projection" d="M50 3 L73 8 L91 25 L97 56 L78 88 L50 97 L22 88 L3 56 L9 25 L27 8 Z M27 8 L33 23 H67 L73 8 M33 23 L22 50 L3 56 M67 23 L78 50 L97 56 M22 50 L36 73 H64 L78 50 M36 73 L22 88 M64 73 L78 88" pathlength="1"></path></g><g class="upper-study" transform="translate(65 130)"><path class="projection" d="M635 65 L592 139 H678 Z" pathlength="1"></path><path class="guides" d="M635 55 V145 M584 139 H686" pathlength="1"></path><path class="register" d="M634.0 82 H636.0" pathlength="1"></path><path class="register" d="M626.5 96 H628.5" pathlength="1"></path><path class="register" d="M641.5 96 H643.5" pathlength="1"></path><path class="register" d="M619.0 110 H621.0" pathlength="1"></path><path class="register" d="M634.0 110 H636.0" pathlength="1"></path><path class="register" d="M649.0 110 H651.0" pathlength="1"></path><path class="register" d="M611.5 124 H613.5" pathlength="1"></path><path class="register" d="M626.5 124 H628.5" pathlength="1"></path><path class="register" d="M641.5 124 H643.5" pathlength="1"></path><path class="register" d="M656.5 124 H658.5" pathlength="1"></path></g><g transform="translate(-18.5 130)"><path class="projection" d="M263 102 a37 37 0 1 0 74 0 a37 37 0 1 0 -74 0" pathlength="1"></path><path class="projection" d="M300 102 a37 37 0 1 0 74 0 a37 37 0 1 0 -74 0" pathlength="1"></path><path class="measure" d="M255 102 H382" pathlength="1"></path></g><text font-size="20" text-anchor="middle" x="300" y="306">VESICA PISCIS</text><text font-size="20" text-anchor="middle" x="700" y="306">TETRACTYS</text><g class="pentagon-study" transform="translate(174 530) scale(1.2)"><path class="projection" d="M105.000 811.000 L165.868 855.223 L142.618 926.777 L67.382 926.777 L44.132 855.223 Z" pathlength="1"></path><path class="guides" d="M105.000 811.000 L142.618 926.777 M165.868 855.223 L67.382 926.777 M142.618 926.777 L44.132 855.223 M67.382 926.777 L105.000 811.000 M44.132 855.223 L165.868 855.223 M105 803 V943 M33 875 H177" pathlength="1"></path><path class="measure" d="M44 935 H166 M44 931 V939 M166 931 V939" pathlength="1"></path></g><g transform="translate(-357 566) scale(1.2)"><path class="measure" d="M790.0 820.0 h165.0 v101.97560814373264 h-165.0 Z M891.9756081437326 820.0 V921.9756081437326 M891.9756081437326 883.0243918562674 H955.0 M916.0487837125347 883.0243918562674 V921.9756081437326 M891.9756081437326 897.9024325749306 H916.0487837125347 M906.8536488623959 883.0243918562674 V897.9024325749306 M906.8536488623959 892.2195267064062 H916.0487837125347 M910.3658778440104 892.2195267064062 V897.9024325749306 M906.8536488623959 894.3902035933161 H910.3658778440104 M909.0243257493057 892.2195267064062 V894.3902035933161 M909.0243257493057 893.5610788011109 H910.3658778440104" pathlength="1"></path><path class="projection" d="M790.0 921.9756081437326 A101.975608 101.975608 0 0 1 891.975608 820.000000 A63.024392 63.024392 0 0 1 955.000000 883.024392 A38.951216 38.951216 0 0 1 916.048784 921.975608 A24.073176 24.073176 0 0 1 891.975608 897.902433 A14.878041 14.878041 0 0 1 906.853649 883.024392 A9.195135 9.195135 0 0 1 916.048784 892.219527 A5.682906 5.682906 0 0 1 910.365878 897.902433 A3.512229 3.512229 0 0 1 906.853649 894.390204 A2.170677 2.170677 0 0 1 909.024326 892.219527 A1.341552 1.341552 0 0 1 910.365878 893.561079" pathlength="1"></path></g><text font-size="20" text-anchor="middle" x="300" y="1705">PENTAGON</text><text font-size="20" text-anchor="middle" x="690" y="1705">GOLDEN RATIO</text><text font-size="20" text-anchor="middle" x="500" y="1820">0.618     ·     1.000     ·     1.618</text></g></svg></div><img alt="Monos Pros Monon" class="full-brand" src="/01_images/Logos/monos-logo-transparent.png"/></div>
+  <script>
+    (() => {
+      const layer = document.getElementById("opening-study");
+      if (!layer) return;
+      let timer, artTimer, contractTimer, videoTimeout;
+      if (/Safari/.test(navigator.userAgent) && /Apple Computer/.test(navigator.vendor)) {
+        layer.classList.add("safari-vector");
+      }
+      layer.addEventListener("animationend", (event) => {
+        if (event.animationName === "whole-art-unreveal" && event.target === layer.querySelector(".intro-art")) {
+          layer.classList.add("art-finished");
+        }
+      });
+      const introLogo = layer.querySelector(".full-brand");
+      function matchLogo() {
+        const w = innerWidth <= 600 ? Math.min(220, innerWidth * 0.42) : Math.min(260, innerWidth * 0.22);
+        const h = w * (252 / 519);
+        introLogo.style.setProperty("--opening-logo-width", w + "px");
+        introLogo.style.setProperty("--opening-logo-height", h + "px");
+        const frame = layer.querySelector(".sacred-framework");
+        const hole = layer.querySelector("#opening-logo-exclusion");
+        if (frame && hole) {
+          const f = frame.getBoundingClientRect();
+          const b = introLogo.getBoundingClientRect();
+          if (f.width && f.height) {
+            frame.setAttribute("viewBox", `0 0 ${f.width} ${f.height}`);
+            const scale = Math.min((f.width - 24) / 1000, (f.height - 32) / 1000);
+            const tx = (b.left + b.width * (258 / 519) - f.left) - 500 * scale;
+            const ty = (b.top + b.height * (91 / 252) - f.top) - 500 * scale;
+            frame.querySelector("g").setAttribute("transform", `translate(${tx} ${ty}) scale(${scale})`);
+            const mobile = frame.querySelector(".mobile-plate");
+            if (mobile) {
+              const ms = Math.min((f.width - 24) / 1000, (f.height - 40) / 1900);
+              mobile.setAttribute("transform", `translate(${(b.left + b.width * (258 / 519) - f.left) - 500 * ms} ${(b.top + b.height * (91 / 252) - f.top) - 950 * ms}) scale(${ms})`);
+            }
+            layer.style.setProperty("--reveal-diameter", (Math.hypot(f.width, f.height) / 0.3) + "px");
+            layer.style.setProperty("--sweep-start", tx + "px");
+            layer.style.setProperty("--sweep-top", ty + "px");
+            hole.setAttribute("x", (b.left - f.left - 14 - tx) / scale);
+            hole.setAttribute("y", (b.top - f.top - 14 - ty) / scale - 191);
+            hole.setAttribute("width", (b.width + 28) / scale);
+            hole.setAttribute("height", (b.height + 28) / scale);
+          }
+        }
+      }
+      window.addEventListener("resize", matchLogo);
+      matchLogo();
+      function end() {
+        const wasClosing = document.documentElement.classList.contains("closing-pending");
+        clearTimeout(timer); clearTimeout(artTimer); clearTimeout(contractTimer); clearTimeout(videoTimeout);
+        const video = layer.querySelector(".mobile-intro-video");
+        if (video) video.pause();
+        layer.classList.add("art-cleared", "cleared");
+        layer.classList.remove("run", "contracting", "art-finished");
+        layer.inert = true;
+        document.documentElement.classList.remove("closing-pending");
+        if (wasClosing) window.returnToFeatureCover?.();
+      }
+      function play() {
+        matchLogo(); clearTimeout(timer); layer.inert = false;
+        layer.classList.remove("cleared", "run", "art-cleared", "contracting", "art-finished");
+        void layer.offsetWidth;
+        clearTimeout(artTimer); clearTimeout(contractTimer);
+        const r = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (!r && !layer.classList.contains("video-mode")) contractTimer = setTimeout(() => layer.classList.add("contracting"), 1100);
+        if (!r) artTimer = setTimeout(() => layer.classList.add("art-cleared"), 2300);
+        timer = setTimeout(end, r ? 450 : 2950);
+        layer.classList.add("run");
+      }
+      function start() {
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches || navigator.connection?.saveData) { end(); return; }
+        if (matchMedia("(max-width:600px) and (orientation:portrait)").matches) {
+          const video = layer.querySelector(".mobile-intro-video");
+          layer.classList.add("video-mode");
+          video.muted = true; video.preload = "auto";
+          if (!video.getAttribute("src")) video.src = "/03_videos/intro-mobile-v6.mp4";
+          video.currentTime = 0;
+          let started = false;
+          video.addEventListener("playing", () => { if (started) return; started = true; clearTimeout(videoTimeout); play(); }, { once: true });
+          video.addEventListener("error", end, { once: true });
+          videoTimeout = setTimeout(() => { if (!started) end(); }, 1400);
+          video.play().catch(end);
+        } else {
+          layer.classList.remove("video-mode");
+          play();
+        }
+      }
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !layer.classList.contains("cleared")) {
+          e.stopImmediatePropagation(); end();
+        }
+      }, true);
+      layer.classList.add("cleared");
+      layer.inert = true;
+      window.playFeatureClosing = () => { document.documentElement.classList.add("closing-pending"); start(); };
+      window.hideFeatureClosing = () => { document.documentElement.classList.remove("closing-pending"); end(); };
+    })();
+  </script>
+  <script src="/site-telemetry.js" defer></script>
+</body>
+</html>

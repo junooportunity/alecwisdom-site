@@ -131,7 +131,12 @@ export default async function handler(req, res) {
     }));
   }
 
-  const key = found.row[COLS.LICENSE_KEY];
+  const escape = value => String(value || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const key = escape(found.row[COLS.LICENSE_KEY]);
+  const emailPending = ['Pending', 'EmailFailed'].includes(found.row[COLS.STATUS]);
+  const deliveryNote = emailPending
+    ? 'Save this key now. Email delivery is still processing; contact support if it does not arrive.'
+    : `A copy of this key was emailed to ${escape(found.row[COLS.EMAIL]) || 'you'} (check spam if it’s not in your inbox). Keep the key somewhere safe.`;
   res.status(200).setHeader('Content-Type', 'text/html');
   return res.send(page({
     title: 'Aletheia · Your License',
@@ -147,8 +152,7 @@ export default async function handler(req, res) {
         2. Enter your license key when prompted<br>
         3. Restart DaVinci Resolve <em>(the plugins appear under OpenFX)</em>
       </div>
-      <p class="fine">A copy of this key was emailed to ${found.row[COLS.EMAIL] || 'you'}
-      (check spam if it's not in your inbox). Keep the key somewhere safe.<br>
+      <p class="fine">${deliveryNote}<br>
       Questions: <a href="mailto:support@monosprosmonon.com">support@monosprosmonon.com</a></p>`
   }));
 }

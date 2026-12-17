@@ -1,8 +1,126 @@
-/01_images/*
-  X-Robots-Tag: noindex
+https://alecwisdom-site.pages.dev/*
+  X-Robots-Tag: noindex, nofollow
 
-/04_books/*
-  X-Robots-Tag: noindex
+/00_site/*
+  X-Robots-Tag: noindex, nofollow
+
+/00_pages/*
+  X-Robots-Tag: noindex, nofollow
+
+/01_shop/*
+  X-Robots-Tag: noindex, nofollow
+
+/01_images/*
+  X-Robots-Tag: noindex, nofollow
+
+/02_images/*
+  X-Robots-Tag: noindex, nofollow
 
 /02_models/*
-  X-Robots-Tag: noindex
+  X-Robots-Tag: noindex, nofollow
+
+/03_videos/*
+  X-Robots-Tag: noindex, nofollow
+
+/04_books/*
+  X-Robots-Tag: noindex, nofollow
+
+/05_audio/*
+  X-Robots-Tag: noindex, nofollow
+
+/portraits/*
+  X-Robots-Tag: noindex, nofollow
+
+/05_audio/henosis/full/*.mp4
+  Content-Type: audio/mp4
+  Cache-Control: public, max-age=14400, must-revalidate
+
+/
+  Cache-Control: no-cache
+
+/index.html
+  Cache-Control: no-cache
+
+/bio
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+
+/narrative
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+
+/archive
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+
+/henosis
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+
+/henosis.html
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+
+/an-unsaying
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+
+/an-unsaying.html
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+
+/an-unsaying/press
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+
+/an-unsaying-press
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+
+/an-unsaying-press.html
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+
+/jewel-of-the-silent-plain
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+
+/jewel-of-the-silent-plain.html
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+
+/knox-city
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+
+/knox-city.html
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+
+/groundwater
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+
+/groundwater.html
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+
+/whispers-of-heavenly-death
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+
+/whispers-of-heavenly-death.html
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+
+/used-auto
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+
+/used-auto.html
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+
+/An-Unsaying-EPK.pdf
+  Cache-Control: no-cache, must-revalidate
+  X-Robots-Tag: noindex, nofollow

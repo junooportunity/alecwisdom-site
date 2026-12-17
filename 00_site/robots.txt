@@ -1,7 +1,4 @@
 User-agent: *
-Allow: /$
-Disallow: /monos-pros-monon
-Disallow: /reading-list
-Disallow: /resources
+Allow: /
 
-Sitemap: https://alecwisdom.com/00_pages/sitemap.xml
+Sitemap: https://alecwisdom.com/sitemap.xml

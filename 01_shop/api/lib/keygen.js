@@ -33,10 +33,16 @@ function generateRandomComponent() {
   return result;
 }
 
-function generateLicenseKey(productCode) {
+function generateLicenseKey(productCode, orderId) {
   const product = productCode + VERSION;
-  const random1 = generateRandomComponent();
-  const random2 = generateRandomComponent();
+  // Optional stable entropy prevents concurrent purchase retries issuing different keys.
+  // Existing callers retain random generation and the same validator/key format.
+  const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const digest = orderId === undefined ? null : crypto.createHmac('sha256', SECRET_SALT)
+    .update('purchase:' + productCode + ':' + orderId).digest();
+  const stable = digest && Array.from(digest.subarray(0, 8), byte => chars[byte % chars.length]).join('');
+  const random1 = stable ? stable.slice(0, 4) : generateRandomComponent();
+  const random2 = stable ? stable.slice(4, 8) : generateRandomComponent();
   const keyBase = product + random1 + random2;
   const checksum = generateChecksum(keyBase);
   const full = keyBase + checksum;

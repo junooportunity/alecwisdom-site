@@ -1,0 +1,64 @@
+{
+  "deployment": "https://aletheia-shop-g3gcefyr4-alec-wisdoms-projects.vercel.app",
+  "production": "https://aletheia-shop.vercel.app",
+  "deployed": "2026-09-13",
+  "tests_passed": 34,
+  "live_checks": [
+    {
+      "check": "method",
+      "http": 405,
+      "body": {
+        "error": "method_not_allowed"
+      }
+    },
+    {
+      "check": "unsigned",
+      "http": 401,
+      "body": {
+        "error": "invalid_signature"
+      }
+    },
+    {
+      "check": "signed invalid payload",
+      "http": 400,
+      "body": {
+        "error": "invalid_email"
+      }
+    },
+    {
+      "check": "Stripe method unchanged",
+      "http": 405,
+      "body": {
+        "error": "Method not allowed"
+      }
+    },
+    {
+      "check": "fulfillment",
+      "http": 200,
+      "body": {
+        "status": "success",
+        "order_id": "INTEGRATION-TEST-20260913-ALEC-01"
+      }
+    },
+    {
+      "check": "same order retry",
+      "http": 200,
+      "body": {
+        "status": "already_processed",
+        "order_id": "INTEGRATION-TEST-20260913-ALEC-01"
+      }
+    },
+    {
+      "check": "different email conflict",
+      "http": 409,
+      "body": {
+        "error": "order_email_conflict"
+      }
+    }
+  ],
+  "gmail_delivery_message": "1a09bd33176b8e41",
+  "remaining": "RESOLVED developer connects checkout and tests before marketplace launch.",
+  "instructions_sent_to": "team@resolvedtools.com",
+  "instructions_message_id": "1a09bd61bd766474",
+  "credential_handoff": "Not sent: automatic approval review requires explicit approval to email production signing secret to team@resolvedtools.com."
+}

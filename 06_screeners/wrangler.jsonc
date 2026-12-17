@@ -1,0 +1,57 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "wisdom-screeners",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "binding": "ASSETS",
+    "directory": "./public",
+    "run_worker_first": true,
+    "html_handling": "none",
+  },
+  "routes": [
+    {
+      "pattern": "www.alecwisdom.com/*",
+      "zone_name": "alecwisdom.com",
+    },
+    {
+      "pattern": "alecwisdom.com/an-unsaying/screener*",
+      "zone_name": "alecwisdom.com",
+    },
+    {
+      "pattern": "alecwisdom.com/scripts/*",
+      "zone_name": "alecwisdom.com",
+    },
+    {
+      "pattern": "alecwisdom.com/admin*",
+      "zone_name": "alecwisdom.com",
+    },
+    {
+      "pattern": "alecwisdom.com/api/t",
+      "zone_name": "alecwisdom.com",
+    },
+    {
+      "pattern": "alecwisdom.com/api/request",
+      "zone_name": "alecwisdom.com",
+    },
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "wisdom-screeners",
+      "database_id": "2f771d58-3459-486f-b7ed-4ac84787d3c6",
+    },
+  ],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "wisdom-private-film" }],
+  "triggers": { "crons": ["23 8 * * *"] },
+  "vars": {
+    "ORIGIN": "https://alecwisdom.com",
+    "ADMIN_EMAIL": "alecwisdom@gmail.com",
+    "FROM": "Alec Wisdom <screenings@monosprosmonon.com>",
+    "RETENTION_DAYS": "180",
+    "DAILY_MAIL_LIMIT": "95",
+  },
+  "observability": { "enabled": false },
+}

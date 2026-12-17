@@ -1,5 +1,12 @@
 {
   "rewrites": [
-    { "source": "/success", "destination": "/api/success" }
+    {
+      "source": "/success",
+      "destination": "/api/success"
+    },
+    {
+      "source": "/webhooks/resolved/order",
+      "destination": "/api/resolved-order"
+    }
   ]
 }

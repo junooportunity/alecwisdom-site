@@ -89,7 +89,7 @@ async function findByLicenseKey(key) {
   return null;
 }
 
-// Find row by source (stripe checkout session id)
+// Find row by source (Stripe session ID or RESOLVED:<order_id>)
 async function findBySource(source) {
   const target = (source || '').trim();
   if (!target) return null;
@@ -190,10 +190,11 @@ async function ensureHeaders() {
     headers: { 'Authorization': `Bearer ${token}` }
   });
 
+  if (!res.ok) throw new Error('Sheets header read failed');
   const data = await res.json();
   if (!data.values || data.values.length === 0 || data.values[0].length < 3) {
     const writeUrl = `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values/${SHEET_NAME}!G1:I1?valueInputOption=RAW`;
-    await fetch(writeUrl, {
+    const writeRes = await fetch(writeUrl, {
       method: 'PUT',
       headers: {
         'Authorization': `Bearer ${token}`,
@@ -201,6 +202,7 @@ async function ensureHeaders() {
       },
       body: JSON.stringify({ values: [['Machine Hash', 'Status', 'Activated At']] })
     });
+    if (!writeRes.ok) throw new Error('Sheets header write failed');
   }
 }
 
