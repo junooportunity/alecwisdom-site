@@ -88,8 +88,7 @@
       opacity: 0 !important;
       pointer-events: none;
     }
-    .scroll-cue.is-hidden path {
-      animation: none !important;
+    .scroll-cue:not(.cue-draw) path {
       stroke-dashoffset: 1;
       opacity: 0;
     }
@@ -99,19 +98,19 @@
       100% { stroke-dashoffset: 0; opacity: var(--s, 0.55); }
     }
     @keyframes cueWaveOrigin {
-      0%, 100% { opacity: 0.24; }
-      22% { opacity: 0.54; }
-      48% { opacity: 0.24; }
+      0%, 100% { opacity: 0.32; }
+      22% { opacity: 0.56; }
+      48% { opacity: 0.32; }
     }
     @keyframes cueWaveArc {
-      0%, 100% { opacity: 0.18; }
-      22% { opacity: 0.42; }
-      48% { opacity: 0.18; }
+      0%, 100% { opacity: 0.24; }
+      22% { opacity: 0.46; }
+      48% { opacity: 0.24; }
     }
     @keyframes cueWaveTip {
-      0%, 100% { opacity: 0.26; }
-      22% { opacity: 0.72; }
-      48% { opacity: 0.26; }
+      0%, 100% { opacity: 0.42; }
+      22% { opacity: 0.74; }
+      48% { opacity: 0.42; }
     }
     @media (prefers-reduced-motion: reduce) {
       .scroll-cue.cue-draw path,
@@ -1032,7 +1031,7 @@
     <section class="feature-page epk-return-home" id="feature-closing" aria-label="Return to cover"></section>
   </main>
 
-  <button class="scroll-cue" id="scrollCue" type="button" aria-label="Scroll down">
+  <button class="scroll-cue is-hidden" id="scrollCue" type="button" aria-label="Scroll down">
     <svg viewBox="0 0 40 28" aria-hidden="true">
       <path class="cue-origin" pathLength="1" d="M17.5 3.5 H22.5 M20 1 V6"/>
       <path class="cue-origin" pathLength="1" d="M20 1.5 A2 2 0 1 0 20 5.5 A2 2 0 1 0 20 1.5"/>
@@ -1135,9 +1134,10 @@
             setTimeout(() => {
               if (idx !== 0) return;
               placeFeatureCue();
-              cue.classList.remove("is-hidden", "cue-draw");
+              cue.classList.remove("cue-draw");
               void cue.offsetWidth;
               cue.classList.add("cue-draw");
+              cue.classList.remove("is-hidden");
             }, OUT);
           }
         }
@@ -1179,6 +1179,7 @@
           cue.classList.remove("cue-draw");
           void cue.offsetWidth;
           cue.classList.add("cue-draw");
+          cue.classList.remove("is-hidden");
         }
       }, 150);
 

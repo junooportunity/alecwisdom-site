@@ -3781,7 +3781,7 @@ html.mpm-intro-active body{position:fixed!important;inset:0!important;width:100%
     width: 100% !important;
     height: 100% !important;
     background: #080808 !important;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78);
+    box-shadow: none !important;
   }
 
   .poster-deck .deck-card .glass-inner {
@@ -5138,8 +5138,7 @@ nav.nav a, #viewerNav a {
   opacity: 0 !important;
   pointer-events: none;
 }
-.scroll-cue.is-hidden path {
-  animation: none !important;
+.scroll-cue:not(.cue-draw) path {
   stroke-dashoffset: 1;
   opacity: 0;
 }
@@ -5149,19 +5148,19 @@ nav.nav a, #viewerNav a {
   100% { stroke-dashoffset: 0; opacity: var(--s, 0.55); }
 }
 @keyframes cueWaveOrigin {
-  0%, 100% { opacity: 0.24; }
-  22% { opacity: 0.54; }
-  48% { opacity: 0.24; }
+  0%, 100% { opacity: 0.32; }
+  22% { opacity: 0.56; }
+  48% { opacity: 0.32; }
 }
 @keyframes cueWaveArc {
-  0%, 100% { opacity: 0.18; }
-  22% { opacity: 0.42; }
-  48% { opacity: 0.18; }
+  0%, 100% { opacity: 0.24; }
+  22% { opacity: 0.46; }
+  48% { opacity: 0.24; }
 }
 @keyframes cueWaveTip {
-  0%, 100% { opacity: 0.26; }
-  22% { opacity: 0.72; }
-  48% { opacity: 0.26; }
+  0%, 100% { opacity: 0.42; }
+  22% { opacity: 0.74; }
+  48% { opacity: 0.42; }
 }
 @media (prefers-reduced-motion: reduce) {
   .scroll-cue.cue-draw path,
@@ -5185,7 +5184,7 @@ nav.nav a, #viewerNav a {
   }
 }
 </style>
-<button class="scroll-cue" id="scrollCue" type="button" aria-label="Scroll down">
+<button class="scroll-cue is-hidden" id="scrollCue" type="button" aria-label="Scroll down">
   <svg viewBox="0 0 40 28" aria-hidden="true">
     <path class="cue-origin" pathLength="1" d="M17.5 3.5 H22.5 M20 1 V6"/>
     <path class="cue-origin" pathLength="1" d="M20 1.5 A2 2 0 1 0 20 5.5 A2 2 0 1 0 20 1.5"/>
@@ -5224,6 +5223,7 @@ nav.nav a, #viewerNav a {
       cue.style.removeProperty("bottom");
       return;
     }
+    const activeTop = active.getBoundingClientRect().top;
     if (window.innerWidth <= 820) {
       cue.style.removeProperty("top");
       cue.style.removeProperty("bottom");
@@ -5231,10 +5231,11 @@ nav.nav a, #viewerNav a {
         const pill = active.querySelector(".hero-contact-pill");
         if (pill) {
           const r = pill.getBoundingClientRect();
+          const pillBottom = r.bottom - activeTop;
           const vh = (window.visualViewport ? window.visualViewport.height : window.innerHeight);
-          if (r.height > 0 && r.bottom > 0) {
-            const ideal = Math.round(r.bottom + 14);
-            const maxTop = Math.max(Math.round(r.bottom + 8), Math.round(vh - 28));
+          if (r.height > 0 && pillBottom > 0) {
+            const ideal = Math.round(pillBottom + 14);
+            const maxTop = Math.max(Math.round(pillBottom + 8), Math.round(vh - 28));
             setCueBelow(true, Math.min(ideal, maxTop));
             return;
           }
@@ -5259,13 +5260,14 @@ nav.nav a, #viewerNav a {
       const el = active.querySelector(sel);
       if (el) {
         const r = el.getBoundingClientRect();
-        if (r.height > 0 && r.bottom > bot && r.bottom < vh) bot = r.bottom;
+        const elBottom = r.bottom - activeTop;
+        if (r.height > 0 && elBottom > bot && elBottom < vh) bot = elBottom;
       }
     }
     if (bot > 0) {
-      const top = Math.min(vh - 30, Math.round(bot + 16));
-      cue.style.top = top + "px";
-      cue.style.bottom = "auto";
+      const topVal = Math.min(vh - 30, Math.round(bot + 16)) + "px";
+      if (cue.style.top !== topVal) cue.style.top = topVal;
+      if (cue.style.bottom !== "auto") cue.style.bottom = "auto";
     } else {
       cue.style.removeProperty("top");
       cue.style.removeProperty("bottom");
@@ -5285,13 +5287,15 @@ nav.nav a, #viewerNav a {
     const active = document.querySelector(".scene-on");
     const atEnd = !!(active && hideIds.has(active.id));
     const hidden = !!(introOn || modalOn || atEnd || !active);
-    cue.classList.toggle("is-hidden", hidden);
     if (!hidden) {
       placeCue(active);
       if (wasHidden || active !== lastScene) {
         lastScene = active;
         animateDraw();
       }
+      cue.classList.remove("is-hidden");
+    } else {
+      cue.classList.add("is-hidden");
     }
     wasHidden = hidden;
   }

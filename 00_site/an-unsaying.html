@@ -4,7 +4,7 @@
 html.film-fixed,html.film-fixed body{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;overflow:hidden!important;overscroll-behavior:none!important}
 html.film-fixed:not(.film-viewer-ready) main,html.film-fixed:not(.film-viewer-ready) #viewerNav{opacity:0!important;pointer-events:none!important}
 html.film-fixed .film-page-stills:not(.film-scene),html.film-fixed .film-credit-card:not(.film-scene){position:fixed!important;inset:0!important;visibility:hidden!important;pointer-events:none!important}
-</style><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/><title>An Unsaying</title><meta content="An Unsaying, a short film by Alec Wisdom. Generational trauma reflects back as a grandmother questions her kin." name="description"/><link href="https://alecwisdom.com/an-unsaying" rel="canonical"/><meta content="An Unsaying" property="og:title"/><meta property="og:image" content="https://alecwisdom.com/01_images/OG/an-unsaying.jpg?v=1"/><meta property="og:image:type" content="image/jpeg"/><meta property="og:image:width" content="1200"/><meta property="og:image:height" content="630"/><meta property="og:image:alt" content="An Unsaying film poster"/><meta name="twitter:card" content="summary_large_image"/><meta name="twitter:title" content="An Unsaying"/><meta name="twitter:image" content="https://alecwisdom.com/01_images/OG/an-unsaying.jpg?v=1"/><meta name="twitter:image:alt" content="An Unsaying film poster"/><link href="01_images/icons/icon.ico?v=3" rel="icon"/><style>html{background:#080808}html.mpm-boot body> :not(#opening-study){visibility:hidden!important}html.mpm-boot #opening-study{visibility:visible}
+</style><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/><title>An Unsaying</title><meta content="An Unsaying, a short film by Alec Wisdom. Generational trauma reflects back as a grandmother questions her kin." name="description"/><link href="https://alecwisdom.com/an-unsaying" rel="canonical"/><meta property="og:type" content="website"/><meta property="og:url" content="https://alecwisdom.com/an-unsaying"/><meta content="An Unsaying" property="og:title"/><meta property="og:description" content="An Unsaying, a short film by Alec Wisdom. Generational trauma reflects back as a grandmother questions her kin."/><meta property="og:image" content="https://alecwisdom.com/01_images/OG/an-unsaying.jpg?v=1"/><meta property="og:image:type" content="image/jpeg"/><meta property="og:image:width" content="1200"/><meta property="og:image:height" content="630"/><meta property="og:image:alt" content="An Unsaying film poster"/><meta name="twitter:card" content="summary_large_image"/><meta name="twitter:title" content="An Unsaying"/><meta name="twitter:description" content="An Unsaying, a short film by Alec Wisdom. Generational trauma reflects back as a grandmother questions her kin."/><meta name="twitter:image" content="https://alecwisdom.com/01_images/OG/an-unsaying.jpg?v=1"/><meta name="twitter:image:alt" content="An Unsaying film poster"/><link href="01_images/icons/icon.ico?v=3" rel="icon"/><style>html{background:#080808}html.mpm-boot body> :not(#opening-study){visibility:hidden!important}html.mpm-boot #opening-study{visibility:visible}
 body:not(.ready) #bio-section,body:not(.ready) #narrative,body:not(.ready) #corpus,body:not(.ready) #monos-logo-section,body:not(.ready) #archive,body:not(.ready) .bio-content{visibility:hidden!important}
 
         * {
@@ -4842,8 +4842,7 @@ nav.nav a, #viewerNav a {
   opacity: 0 !important;
   pointer-events: none;
 }
-.scroll-cue.is-hidden path {
-  animation: none !important;
+.scroll-cue:not(.cue-draw) path {
   stroke-dashoffset: 1;
   opacity: 0;
 }
@@ -4853,19 +4852,19 @@ nav.nav a, #viewerNav a {
   100% { stroke-dashoffset: 0; opacity: var(--s, 0.55); }
 }
 @keyframes cueWaveOrigin {
-  0%, 100% { opacity: 0.24; }
-  22% { opacity: 0.54; }
-  48% { opacity: 0.24; }
+  0%, 100% { opacity: 0.32; }
+  22% { opacity: 0.56; }
+  48% { opacity: 0.32; }
 }
 @keyframes cueWaveArc {
-  0%, 100% { opacity: 0.18; }
-  22% { opacity: 0.42; }
-  48% { opacity: 0.18; }
+  0%, 100% { opacity: 0.24; }
+  22% { opacity: 0.46; }
+  48% { opacity: 0.24; }
 }
 @keyframes cueWaveTip {
-  0%, 100% { opacity: 0.26; }
-  22% { opacity: 0.72; }
-  48% { opacity: 0.26; }
+  0%, 100% { opacity: 0.42; }
+  22% { opacity: 0.74; }
+  48% { opacity: 0.42; }
 }
 @media (prefers-reduced-motion: reduce) {
   .scroll-cue.cue-draw path,
@@ -4884,7 +4883,7 @@ nav.nav a, #viewerNav a {
   }
 }
 </style>
-<button class="scroll-cue" id="scrollCue" type="button" aria-label="Scroll down">
+<button class="scroll-cue is-hidden" id="scrollCue" type="button" aria-label="Scroll down">
   <svg viewBox="0 0 40 28" aria-hidden="true">
     <path class="cue-origin" pathLength="1" d="M17.5 3.5 H22.5 M20 1 V6"/>
     <path class="cue-origin" pathLength="1" d="M20 1.5 A2 2 0 1 0 20 5.5 A2 2 0 1 0 20 1.5"/>
@@ -4910,6 +4909,7 @@ nav.nav a, #viewerNav a {
       cue.style.removeProperty("bottom");
       return;
     }
+    const activeTop = active.getBoundingClientRect().top;
     const vh = window.innerHeight;
     let bot = 0;
     const selectors = [
@@ -4929,13 +4929,14 @@ nav.nav a, #viewerNav a {
       const el = active.querySelector(sel);
       if (el) {
         const r = el.getBoundingClientRect();
-        if (r.height > 0 && r.bottom > bot && r.bottom < vh) bot = r.bottom;
+        const elBottom = r.bottom - activeTop;
+        if (r.height > 0 && elBottom > bot && elBottom < vh) bot = elBottom;
       }
     }
     if (bot > 0) {
-      const top = Math.min(vh - 30, Math.round(bot + 16));
-      cue.style.top = top + "px";
-      cue.style.bottom = "auto";
+      const topVal = Math.min(vh - 30, Math.round(bot + 16)) + "px";
+      if (cue.style.top !== topVal) cue.style.top = topVal;
+      if (cue.style.bottom !== "auto") cue.style.bottom = "auto";
     } else {
       cue.style.removeProperty("top");
       cue.style.removeProperty("bottom");
@@ -4955,13 +4956,15 @@ nav.nav a, #viewerNav a {
     const active = document.querySelector("main > section.scene-on");
     const atEnd = !!(active && (active.classList.contains("film-return-home") || active.id === "credits"));
     const hidden = !!(introOn || modalOn || atEnd || !active);
-    cue.classList.toggle("is-hidden", hidden);
     if (!hidden) {
       placeCue(active);
       if (wasHidden || active !== lastScene) {
         lastScene = active;
         animateDraw();
       }
+      cue.classList.remove("is-hidden");
+    } else {
+      cue.classList.add("is-hidden");
     }
     wasHidden = hidden;
   }
@@ -4969,7 +4972,10 @@ nav.nav a, #viewerNav a {
   cue.addEventListener("click", () => {
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
   });
-  const obs = new MutationObserver(sync);
+  const obs = new MutationObserver((muts) => {
+    if (muts.every((m) => m.target === cue)) return;
+    sync();
+  });
   obs.observe(document.body, { attributes: true, subtree: true, attributeFilter: ["class"] });
   window.addEventListener("resize", () => {
     const active = document.querySelector("main > section.scene-on");

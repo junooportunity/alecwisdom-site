@@ -254,12 +254,17 @@ export async function event(c) {
   const res = await c.env.DB.batch(statements);
   check(res[0].meta.changes, 409);
   if (first) {
-    const count = await one(
+    const prev = await one(
       c,
-      "SELECT count(*) AS n FROM plays WHERE viewer=? AND started IS NOT NULL",
+      "SELECT count(*) AS n, max(started) AS last FROM plays WHERE viewer=? AND id!=? AND started IS NOT NULL",
       s.viewer,
+      p.id,
     );
-    background(c, notify(c, s.viewer, count.n > 1 ? "return" : "start", p.id));
+    if (!prev.n) {
+      background(c, notify(c, s.viewer, "start", p.id));
+    } else if (!prev.last || c.now - prev.last >= 30 * 60000) {
+      background(c, notify(c, s.viewer, "return", p.id));
+    }
   }
   if (!p.completed && m.completed)
     background(c, notify(c, s.viewer, "complete", p.id));
