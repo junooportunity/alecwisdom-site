@@ -60,7 +60,7 @@ async function load() {
     if (token) history.replaceState(null, "", base);
     $("#entry").hidden = true;
     if (admin) {
-      const { dashboard } = await import("./dashboard.js?v=11");
+      const { dashboard } = await import("./dashboard.js?v=47");
       await dashboard(api, logout, local, view || "activity", base);
     } else room(info);
     return;
@@ -199,6 +199,45 @@ function room(info) {
   $("#leave").onclick = logout;
   $("#length").textContent =
     clock(info.seconds) + (local ? " · Sample reel" : "");
+  const packetSection = $("#packetSection");
+  if (packetSection && info.packet) {
+    const pkt = info.packet;
+    box.classList.add("has-packet");
+    packetSection.hidden = false;
+    const posterEl = $("#packetPoster");
+    if (posterEl) {
+      posterEl.src = pkt.poster;
+      posterEl.alt = pkt.title + " poster";
+    }
+    $("#packetTitle").textContent = pkt.title;
+    $("#packetFacts").textContent = pkt.facts;
+    $("#packetNote").textContent = pkt.directorNote;
+    const openDeckBtn = $("#openPacketDeck");
+    const openScriptBtn = $("#openPacketScript");
+    const packetNotice = $("#packetNotice");
+    if (openScriptBtn && pkt.scriptPages) {
+      const sp = openScriptBtn.querySelector("span");
+      if (sp) sp.textContent = "Read Screenplay (" + pkt.scriptPages + " pp.)";
+    }
+    async function launchPacket(target, btn) {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      if (packetNotice) packetNotice.textContent = "";
+      try {
+        const res = await api("packet-open", { target });
+        location.assign(res.url);
+      } catch (e) {
+        if (packetNotice) packetNotice.textContent = e.message || "Unable to open material.";
+        btn.disabled = false;
+      }
+    }
+    if (openDeckBtn) {
+      openDeckBtn.onclick = () => launchPacket("deck", openDeckBtn);
+    }
+    if (openScriptBtn) {
+      openScriptBtn.onclick = () => launchPacket("script", openScriptBtn);
+    }
+  }
   const qualities =
     Array.isArray(info.qualities) && info.qualities.length
       ? info.qualities

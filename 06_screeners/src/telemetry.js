@@ -17,7 +17,36 @@ import { session } from "./auth.js";
 import { merge, seconds } from "./play.js";
 
 const BOT_RE =
-  /bot|crawl|spider|slurp|facebookexternalhit|twitterbot|linkedinbot|embedly|quora|pinterest|slackbot|discordbot|telegrambot|whatsapp|preview|curl|wget|python-requests|go-http-client|lighthouse/i;
+  /bot|crawl|spider|slurp|facebookexternalhit|twitterbot|linkedinbot|embedly|quora|pinterest|slackbot|discordbot|telegrambot|whatsapp|preview|curl|wget|python-requests|go-http-client|lighthouse|headlesschrome|phantomjs|puppeteer|playwright|selenium|webdriver|bingpreview|applebot|yandex|baiduspider|duckduckbot|semrush|ahrefs|mj12bot|dotbot|petalbot|bytespider|gptbot|claudebot|anthropic|ccbot|oai-searchbot|perplexitybot|meta-externalagent|amazonbot|ia_archiver|google-inspectiontool|googleother|adsbot|mediapartners|facebookbot|bytedance|cfnetwork|censys|shodan|zgrab|httpx|axios|node-fetch|undici|postman|insomnia/i;
+
+const CLOUD_ORG_RE =
+  /\b(amazon|aws|google cloud|google llc|microsoft corporation|azure|digitalocean|hetzner|ovh|linode|vultr|oracle|alibaba|tencent|scaleway|leaseweb|choopa|datacamp|contabo|fastly|cloudflare|akamai connected cloud)\b/i;
+
+const DATACENTER_CITIES = new Set([
+  "boardman",
+  "ashburn",
+  "council bluffs",
+  "the dalles",
+  "boydton",
+  "lenoir",
+  "groningen",
+  "hamina",
+  "st. ghislain",
+  "saint-ghislain",
+  "quincy",
+]);
+
+function isLikelyBotVisit(v) {
+  if (!v) return false;
+  const zeroEngagement =
+    (v.active_sec || 0) === 0 &&
+    (v.max_depth || 0) === 0 &&
+    (v.actions || 0) === 0 &&
+    parseScenes(v.scenes).length <= 1;
+  if (!zeroEngagement) return false;
+  const city = (v.city || "").trim().toLowerCase();
+  return DATACENTER_CITIES.has(city);
+}
 
 const ID_RE = /^[a-zA-Z0-9_-]{6,64}$/;
 
@@ -79,6 +108,45 @@ export const SCENE_MAP = {
   ],
 };
 
+export const MPM_SCENE_MAP = {
+  "/": [
+    { id: "hero", label: "Emblem" },
+    { id: "products", label: "Products" },
+    { id: "footer", label: "Footer" },
+  ],
+  "/aletheia": [
+    { id: "hero", label: "Hero" },
+    { id: "demo", label: "Demo" },
+    { id: "features", label: "Details" },
+    { id: "pricing", label: "Trial / Buy" },
+  ],
+  "/tonos": [
+    { id: "hero", label: "Hero" },
+    { id: "looks", label: "Looks" },
+    { id: "pricing", label: "Buy" },
+  ],
+  "/eikon": [
+    { id: "hero", label: "Hero" },
+    { id: "explore", label: "Explore" },
+    { id: "pricing", label: "Buy" },
+    { id: "compatibility", label: "Specs" },
+  ],
+  "/eidolon": [
+    { id: "hero", label: "Hero" },
+    { id: "optical-comparison", label: "Comparison" },
+    { id: "pricing", label: "Buy" },
+  ],
+  "/phos": [
+    { id: "hero", label: "Hero" },
+    { id: "optical-comparison", label: "Comparison" },
+    { id: "pricing", label: "Buy" },
+  ],
+  "/techne": [
+    { id: "hero", label: "Hero" },
+    { id: "download", label: "Download" },
+  ],
+};
+
 function cleanText(v, max = 120) {
   if (typeof v !== "string") return "";
   return v
@@ -101,7 +169,8 @@ export function normalizePath(raw) {
   if (!p.startsWith("/")) p = "/" + p;
   p = p.replace(/\/index\.html$/i, "/").replace(/\.html$/i, "");
   if (p.length > 1 && p.endsWith("/")) p = p.slice(0, -1);
-  if (p === "/bio" || p === "/narrative") return "/";
+  if (p.startsWith("/05_pages/")) p = "/" + p.slice("/05_pages/".length);
+  if (p === "/bio" || p === "/narrative" || p === "/fiction" || p === "/non-fiction") return "/";
   if (p === "/on-monism") return "/henosis";
   if (p === "/an-unsaying-press") return "/an-unsaying/press";
   return p || "/";
@@ -135,6 +204,7 @@ export function referrerLabel(host) {
   if (h.includes("vimeo.com")) return "Vimeo";
   if (h.includes("letterboxd.com")) return "Letterboxd";
   if (h.includes("monosprosmonon.com")) return "Monos Pros Monon";
+  if (h.includes("alecwisdom.com")) return "Alec Wisdom";
   if (h.includes("bing.com")) return "Bing";
   if (h.includes("duckduckgo.com")) return "DuckDuckGo";
   return h;
@@ -191,13 +261,27 @@ export async function ingest(c) {
   check(req.method === "POST", 405);
   const origin = req.headers.get("Origin");
   const referer = req.headers.get("Referer");
-  const sameOrigin =
+  const mpmOrigin = env.MPM_ORIGIN || "https://monosprosmonon.com";
+  const isAwOrigin =
     origin === env.ORIGIN ||
     (!origin && referer && referer.startsWith(env.ORIGIN + "/"));
-  check(sameOrigin, 403);
+  const isMpmOrigin =
+    origin === mpmOrigin ||
+    origin === "https://www.monosprosmonon.com" ||
+    (!origin &&
+      referer &&
+      (referer.startsWith(mpmOrigin + "/") ||
+        referer.startsWith("https://www.monosprosmonon.com/")));
+  check(isAwOrigin || isMpmOrigin, 403);
 
   const ua = req.headers.get("User-Agent") || "";
-  if (!c.mail && BOT_RE.test(ua)) return json({ ok: true, ignored: true });
+  const cfOrg = req.cf?.asOrganization || "";
+  if (
+    BOT_RE.test(ua) ||
+    (!c.mail && (!ua.trim() || CLOUD_ORG_RE.test(cfOrg)))
+  ) {
+    return json({ ok: true, ignored: true });
+  }
 
   // Skip recording Alec's own browsing while signed into /admin.
   const adminCheck = { ...c, admin: true, scope: "@admin" };
@@ -213,6 +297,11 @@ export async function ingest(c) {
     check(false);
   }
   check(b && typeof b === "object" && !Array.isArray(b));
+
+  const site =
+    isMpmOrigin || (c.mail && b.site === "monosprosmonon.com")
+      ? "monosprosmonon.com"
+      : "alecwisdom.com";
 
   c.ip = req.headers.get("CF-Connecting-IP") || "local";
   await rate(c, "telemetry", c.ip, 240, 60000);
@@ -234,7 +323,10 @@ export async function ingest(c) {
   );
   const country = cleanText(cf.country || (c.mail ? b.country : "") || "", 16);
 
-  const originHost = new URL(env.ORIGIN).hostname.toLowerCase().replace(/^www\./, "");
+  const originHost =
+    site === "monosprosmonon.com"
+      ? "monosprosmonon.com"
+      : new URL(env.ORIGIN).hostname.toLowerCase().replace(/^www\./, "");
   const [refHost, refPath] = parseReferrer(b.referrer, originHost);
   const campaign = cleanText(b.campaign || "", 48)
     .toLowerCase()
@@ -266,8 +358,8 @@ export async function ingest(c) {
       stmt(
         c,
         `INSERT INTO site_visits
-         (id,visitor,started,updated,path,referrer_host,referrer_path,city,region,country,device,browser,active_sec,scenes,last_scene,max_depth,actions,campaign)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+         (id,visitor,started,updated,path,referrer_host,referrer_path,city,region,country,device,browser,active_sec,scenes,last_scene,max_depth,actions,campaign,site)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         visitId,
         visitorId,
         c.now,
@@ -286,6 +378,7 @@ export async function ingest(c) {
         depth,
         kind === "action" ? 1 : 0,
         campaign,
+        site,
       ),
     ];
     if (kind === "view" || kind === "scene" || kind === "action") {
@@ -537,14 +630,18 @@ function buildVideoRetention(plays, segments = 60) {
 
 export async function activity(c) {
   const b = c.body || {};
+  const site =
+    b.site === "monosprosmonon.com" ? "monosprosmonon.com" : "alecwisdom.com";
+  const isMpm = site === "monosprosmonon.com";
   const range = ["24h", "7d", "30d", "all"].includes(b.range) ? b.range : "30d";
   const since = rangeStart(range, c.now);
 
-  const [visits, events, videos, registeredCampaigns, pendingReqs] =
+  const [rawVisits, allEvents, allVideos, registeredCampaigns, pendingReqs] =
     await Promise.all([
       all(
         c,
-        "SELECT * FROM site_visits WHERE started>=? ORDER BY started DESC LIMIT 2000",
+        "SELECT * FROM site_visits WHERE site=? AND started>=? ORDER BY started DESC LIMIT 2000",
+        site,
         since,
       ),
       all(
@@ -552,23 +649,41 @@ export async function activity(c) {
         "SELECT visit,at,path,kind,target,detail,value FROM site_events WHERE at>=? AND kind IN ('action','scene','video') ORDER BY at DESC LIMIT 4000",
         since,
       ),
+      isMpm
+        ? Promise.resolve([])
+        : all(
+            c,
+            "SELECT * FROM site_video WHERE created>=? ORDER BY created DESC LIMIT 1000",
+            since,
+          ),
       all(
         c,
-        "SELECT * FROM site_video WHERE created>=? ORDER BY created DESC LIMIT 1000",
-        since,
+        "SELECT * FROM site_campaigns WHERE site=? ORDER BY created DESC LIMIT 100",
+        site,
       ),
-      all(c, "SELECT * FROM site_campaigns ORDER BY created DESC LIMIT 100"),
-      one(c, "SELECT count(*) AS n FROM site_requests WHERE status='new'"),
+      isMpm
+        ? Promise.resolve({ n: 0 })
+        : one(c, "SELECT count(*) AS n FROM site_requests WHERE status='new'"),
     ]);
+
+  const visits = rawVisits.filter((v) => !isLikelyBotVisit(v));
+  const visitById = new Map(visits.map((v) => [v.id, v]));
+  const events = allEvents.filter((e) => visitById.has(e.visit));
+  const videos = allVideos.filter((v) => visitById.has(v.visit));
 
   const visitorCounts = new Map();
   for (const v of visits) {
     visitorCounts.set(v.visitor, (visitorCounts.get(v.visitor) || 0) + 1);
   }
+  let returningVisitors = 0;
+  for (const count of visitorCounts.values()) {
+    if (count > 1) returningVisitors++;
+  }
 
   let totalSec = 0;
   let anUnsayingViews = 0;
   let henosisOpens = 0;
+  let aletheiaViews = 0;
   const pageMap = new Map();
   const refMap = new Map();
   const locMap = new Map();
@@ -577,6 +692,7 @@ export async function activity(c) {
     totalSec += v.active_sec || 0;
     if (v.path === "/an-unsaying") anUnsayingViews++;
     if (v.path === "/henosis") henosisOpens++;
+    if (v.path === "/aletheia") aletheiaViews++;
 
     const pEntry = pageMap.get(v.path) || { path: v.path, visits: 0, sec: 0 };
     pEntry.visits++;
@@ -592,27 +708,50 @@ export async function activity(c) {
 
   let epkDownloads = 0;
   let screenerClicks = 0;
+  let trialClicks = 0;
+  let checkoutClicks = 0;
+  let techneDownloads = 0;
+  let productClicks = 0;
   const actionMap = new Map();
   for (const e of events) {
     if (e.kind !== "action") continue;
     if (e.target === "download" && /epk/i.test(e.detail)) epkDownloads++;
     if (e.target === "screener") screenerClicks++;
+    if (e.target === "trial_open" || e.target === "trial_submit") trialClicks++;
+    if (e.target === "checkout") checkoutClicks++;
+    if (e.target === "download" && /techne|pkg|dmg|zip/i.test(e.detail)) techneDownloads++;
+    if (e.target === "product_click") productClicks++;
     const label = formatActionLabel(e.target, e.detail);
     actionMap.set(label, (actionMap.get(label) || 0) + 1);
   }
 
-  // Scene-by-scene attention per major page
+  // Scene-by-scene attention per major page (group visits by path & parse scenes once)
+  const visitsByPath = new Map();
+  const featureVisits = [];
+  const parsedScenesByVisit = new WeakMap();
+  for (const v of visits) {
+    parsedScenesByVisit.set(v, parseScenes(v.scenes));
+    let bucket = visitsByPath.get(v.path);
+    if (!bucket) {
+      bucket = [];
+      visitsByPath.set(v.path, bucket);
+    }
+    bucket.push(v);
+    if (!isMpm && FEATURE_PATHS.has(v.path)) featureVisits.push(v);
+  }
+
+  const sceneMap = isMpm ? MPM_SCENE_MAP : SCENE_MAP;
   const sceneAttention = {};
-  for (const [pagePath, defs] of Object.entries(SCENE_MAP)) {
+  for (const [pagePath, defs] of Object.entries(sceneMap)) {
     const pageVisits =
-      pagePath === "/features"
-        ? visits.filter((v) => FEATURE_PATHS.has(v.path))
-        : visits.filter((v) => v.path === pagePath);
+      !isMpm && pagePath === "/features"
+        ? featureVisits
+        : visitsByPath.get(pagePath) || [];
     const total = pageVisits.length;
     const reachedCounts = new Map(defs.map((d) => [d.id, 0]));
     const stopCounts = new Map(defs.map((d) => [d.id, 0]));
     for (const v of pageVisits) {
-      const seen = new Set(parseScenes(v.scenes));
+      const seen = new Set(parsedScenesByVisit.get(v));
       // The entry scene is always reached when a visit lands on the page
       if (defs[0]) seen.add(defs[0].id);
       for (const d of defs) {
@@ -645,7 +784,6 @@ export async function activity(c) {
   const henosisRetention = buildVideoRetention(henosisAudio, 60);
 
   // Campaign aggregation (combining registered campaigns and any ad-hoc ?ref= visits)
-  const visitById = new Map(visits.map((v) => [v.id, v]));
   const campStats = new Map();
   for (const rc of registeredCampaigns) {
     campStats.set(rc.slug, {
@@ -746,18 +884,31 @@ export async function activity(c) {
   }));
 
   return json({
+    site,
     range,
-    summary: {
-      visits: visits.length,
-      visitors: visitorCounts.size,
-      avgSec: visits.length ? totalSec / visits.length : 0,
-      anUnsayingViews,
-      btsStarts: btsRetention.starts,
-      epkDownloads,
-      screenerClicks,
-      henosisOpens,
-      pendingRequests: pendingReqs?.n || 0,
-    },
+    summary: isMpm
+      ? {
+          visits: visits.length,
+          visitors: visitorCounts.size,
+          avgSec: visits.length ? totalSec / visits.length : 0,
+          aletheiaViews,
+          productClicks,
+          trialClicks,
+          checkoutClicks,
+          techneDownloads,
+          returningVisitors,
+        }
+      : {
+          visits: visits.length,
+          visitors: visitorCounts.size,
+          avgSec: visits.length ? totalSec / visits.length : 0,
+          anUnsayingViews,
+          btsStarts: btsRetention.starts,
+          epkDownloads,
+          screenerClicks,
+          henosisOpens,
+          pendingRequests: pendingReqs?.n || 0,
+        },
     sceneAttention,
     btsRetention,
     henosisRetention,
@@ -772,29 +923,38 @@ export async function activity(c) {
 
 export async function saveCampaign(c) {
   const b = c.body || {};
+  const site =
+    b.site === "monosprosmonon.com" ? "monosprosmonon.com" : "alecwisdom.com";
   const slug = str(b.slug || "", 48)
     .toLowerCase()
     .replace(/[^a-z0-9_-]/g, "");
   check(slug.length >= 2, 400, "Choose a short slug (letters, numbers, hyphens).");
   const label = str(b.label || slug, 80);
-  const targetPath = normalizePath(b.target_path || "/an-unsaying");
+  const targetPath = normalizePath(
+    b.target_path || (site === "monosprosmonon.com" ? "/aletheia" : "/an-unsaying"),
+  );
   const notify = b.notify ? 1 : 0;
   const notes = cleanText(b.notes || "", 500);
   await run(
     c,
-    `INSERT INTO site_campaigns (slug,label,target_path,notify,created,last_notified,notes)
-     VALUES (?,?,?,?,?,0,?)
-     ON CONFLICT(slug) DO UPDATE SET label=excluded.label,target_path=excluded.target_path,notify=excluded.notify,notes=excluded.notes`,
+    `INSERT INTO site_campaigns (slug,label,target_path,notify,created,last_notified,notes,site)
+     VALUES (?,?,?,?,?,0,?,?)
+     ON CONFLICT(slug) DO UPDATE SET label=excluded.label,target_path=excluded.target_path,notify=excluded.notify,notes=excluded.notes,site=excluded.site`,
     slug,
     label,
     targetPath,
     notify,
     c.now,
     notes,
+    site,
   );
+  const baseOrigin =
+    site === "monosprosmonon.com"
+      ? c.env.MPM_ORIGIN || "https://monosprosmonon.com"
+      : c.env.ORIGIN;
   return json({
     ok: true,
-    url: `${c.env.ORIGIN}${targetPath}?ref=${slug}`,
+    url: `${baseOrigin}${targetPath}?ref=${slug}`,
   });
 }
 
@@ -816,8 +976,115 @@ function formatActionLabel(target, detail) {
   if (target === "henosis_listen") return "Henōsis · Audio Listen";
   if (target === "henosis_open") return "Henōsis · Book Opened";
   if (target === "archive_video") return "Archive Reel · " + (detail || "Played");
+  if (target === "checkout") return "Checkout · " + (detail || "Stripe");
+  if (target === "trial_open") return "Aletheia · Trial Opened";
+  if (target === "trial_submit") return "Aletheia · Trial Requested";
+  if (target === "trial_download") return "Aletheia · Trial Downloaded";
+  if (target === "product_click") return "Product · " + (detail || "Opened");
   if (target === "outbound") return "Outbound · " + (detail || "Link");
   return (target || "Action") + (detail ? " · " + detail : "");
+}
+
+export async function mpmTrials(c) {
+  const kv = c.env.TRIAL_EMAILS;
+  if (!kv) {
+    return json({
+      connected: false,
+      summary: { signups: 0, verified: 0, downloads: 0, conversionPct: 0 },
+      rows: [],
+    });
+  }
+  const keys = [];
+  let cursor;
+  for (let i = 0; i < 6; i++) {
+    const res = await kv.list({ limit: 1000, cursor });
+    keys.push(...res.keys);
+    if (res.list_complete || !res.cursor) break;
+    cursor = res.cursor;
+  }
+
+  const signupKeys = [];
+  const dlMap = new Map();
+  let totalDownloads = 0;
+
+  for (const k of keys) {
+    const name = k.name || "";
+    if (name.startsWith("verify:")) continue;
+    if (name.startsWith("download:")) {
+      totalDownloads++;
+      const parts = name.split(":");
+      const email = (parts[1] || "").toLowerCase();
+      const ts = Number(parts[2]) || 0;
+      const prev = dlMap.get(email) || { count: 0, last: 0 };
+      prev.count++;
+      if (ts > prev.last) prev.last = ts;
+      dlMap.set(email, prev);
+      continue;
+    }
+    if (name.includes("@")) signupKeys.push(name);
+  }
+
+  const rows = [];
+  const sample = signupKeys.slice(0, 250);
+  const values = [];
+  // Bulk KV reads (up to 100 keys per subrequest) to avoid Cloudflare's subrequest cap.
+  for (let offset = 0; offset < sample.length; offset += 100) {
+    const chunk = sample.slice(offset, offset + 100);
+    let bulk = null;
+    try {
+      const res = await kv.get(chunk);
+      if (res instanceof Map) bulk = res;
+    } catch {}
+    if (bulk) {
+      for (const k of chunk) values.push(bulk.get(k) ?? null);
+    } else {
+      const fallback = await Promise.all(chunk.map((k) => kv.get(k)));
+      values.push(...fallback);
+    }
+  }
+  let verifiedCount = 0;
+
+  for (let i = 0; i < sample.length; i++) {
+    const email = sample[i];
+    let parsed = {};
+    try {
+      parsed = values[i] ? JSON.parse(values[i]) : {};
+    } catch {}
+    const verified = !!parsed.verified;
+    if (verified) verifiedCount++;
+    const dl = dlMap.get(email.toLowerCase()) || { count: 0, last: 0 };
+    const createdStr =
+      parsed.created || parsed.timestamp || parsed.date || parsed.signed_up || "";
+    const created = createdStr ? Date.parse(createdStr) || 0 : 0;
+    const verifiedAt = parsed.verified_at ? Date.parse(parsed.verified_at) || 0 : 0;
+    rows.push({
+      email,
+      name: [parsed.firstName || parsed.first, parsed.lastName || parsed.last]
+        .filter(Boolean)
+        .join(" ") || parsed.name || "",
+      created: created || verifiedAt || dl.last || 0,
+      verified,
+      verifiedAt,
+      downloads: dl.count,
+      lastDownload: dl.last,
+      os: parsed.os || "",
+    });
+  }
+
+  rows.sort((a, b) => (b.created || b.lastDownload) - (a.created || a.lastDownload));
+  const signups = signupKeys.length;
+  const conversionPct = signups ? Math.round((1000 * verifiedCount) / signups) / 10 : 0;
+
+  return json({
+    connected: true,
+    summary: {
+      signups,
+      verified: verifiedCount,
+      downloads: totalDownloads,
+      conversionPct,
+    },
+    rows,
+  });
 }
 
 export async function visitDetail(c) {

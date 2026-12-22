@@ -13,9 +13,12 @@ import {
   str,
 } from "./common.js";
 import { link } from "./auth.js";
-import { activity, visitDetail, saveCampaign, deleteCampaign } from "./telemetry.js";
+import { activity, visitDetail, saveCampaign, deleteCampaign, mpmTrials } from "./telemetry.js";
 import { listRequests, updateRequest, deleteRequest, approveRequest } from "./requests.js";
+import { listFestivals, saveFestival, deleteFestival } from "./festivals.js";
 import { adminScripts } from "./scripts.js";
+import { PACKET_FEATURES, getPacket } from "./packets.js";
+import { personalAdmin } from "./personal.js";
 function alerts(x) {
   check(x === null || (Number.isInteger(x) && x >= 0 && x <= 15));
   return x;
@@ -24,6 +27,7 @@ export async function manage(c, action) {
   const b = c.body;
   await rate(c, "manage", c.session.id, 180, 60000);
   if (action === "activity") return activity(c);
+  if (action === "mpm-trials") return mpmTrials(c);
   if (action === "visit") return visitDetail(c);
   if (action === "campaign-save") return saveCampaign(c);
   if (action === "campaign-delete") return deleteCampaign(c);
@@ -31,11 +35,16 @@ export async function manage(c, action) {
   if (action === "request-update") return updateRequest(c);
   if (action === "request-delete") return deleteRequest(c);
   if (action === "request-approve") return approveRequest(c);
+  if (action === "festivals") return listFestivals(c);
+  if (action === "festival-save") return saveFestival(c);
+  if (action === "festival-delete") return deleteFestival(c);
+  if (action.startsWith("personal-")) return personalAdmin(c, action);
   if (action.startsWith("script-")) return adminScripts(c, action);
   if (action === "films")
     return json({
       films: await all(c, "SELECT slug,title,mode,seconds FROM films"),
       alerts: (await one(c, "SELECT alerts FROM settings")).alerts,
+      packetFeatures: PACKET_FEATURES,
     });
   const film = await one(c, "SELECT * FROM films WHERE slug=?", str(b.film));
   check(film, 404);
@@ -97,10 +106,13 @@ export async function manage(c, action) {
       b.max === null ||
         (Number.isInteger(b.max) && b.max > 0 && b.max <= 10000),
     );
+    const packetFeature = str(b.packet_feature || "", 80, false);
+    if (packetFeature) check(getPacket(packetFeature), 400, "Unknown feature packet.");
+    const directorNote = str(b.director_note || "", 2000, false);
     const a = { id: id(), film: key };
     await run(
       c,
-      "INSERT INTO invites VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      "INSERT INTO invites (id,film,email,first,last,label,category,notes,created,expires,revoked,max_views,alerts,packet_feature,director_note) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
       a.id,
       key,
       email,
@@ -114,6 +126,8 @@ export async function manage(c, action) {
       null,
       b.max,
       alerts(b.alerts),
+      packetFeature,
+      directorNote,
     );
     return json({ url: await link(c, a) });
   } else if (["revoke", "edit", "copy"].includes(action)) {
@@ -125,14 +139,26 @@ export async function manage(c, action) {
     );
     check(a, 404);
     if (action === "copy") return json({ url: await link(c, a) });
-    if (action === "edit")
+    if (action === "edit") {
+      const packetFeature =
+        b.packet_feature !== undefined
+          ? str(b.packet_feature || "", 80, false)
+          : a.packet_feature || "";
+      if (packetFeature) check(getPacket(packetFeature), 400, "Unknown feature packet.");
+      const directorNote =
+        b.director_note !== undefined
+          ? str(b.director_note || "", 2000, false)
+          : a.director_note || "";
       await run(
         c,
-        "UPDATE invites SET alerts=?,notes=? WHERE id=?",
+        "UPDATE invites SET alerts=?,notes=?,packet_feature=?,director_note=? WHERE id=?",
         alerts(b.alerts),
         str(b.notes, 2000, false),
+        packetFeature,
+        directorNote,
         a.id,
       );
+    }
     if (action === "revoke")
       await c.env.DB.batch([
         stmt(c, "UPDATE invites SET revoked=? WHERE id=?", c.now, a.id),
@@ -181,6 +207,7 @@ export async function cleanup(env, now = Date.now()) {
     ["DELETE FROM viewers WHERE accessed<?", cutoff],
     ["DELETE FROM site_visits WHERE updated<?", cutoff],
     ["DELETE FROM script_reads WHERE updated<?", cutoff],
+    ["DELETE FROM lookbook_reads WHERE updated<?", cutoff],
     [
       "DELETE FROM invites WHERE coalesce(revoked,expires)<? AND NOT EXISTS(SELECT 1 FROM viewers WHERE invite=invites.id) AND NOT EXISTS(SELECT 1 FROM plays WHERE invite=invites.id)",
       cutoff,

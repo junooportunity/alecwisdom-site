@@ -18,6 +18,51 @@ export const json = (x, headers) => Response.json(x, { headers });
 export function check(ok, status = 400, message = "Invalid request.") {
   if (!ok) throw Object.assign(new Error(message), { status });
 }
+export async function readBoundedJson(req, maxBytes = 16384) {
+  const clHeader = req.headers.get("Content-Length");
+  if (clHeader !== null && clHeader !== "") {
+    const cl = Number(clHeader);
+    check(Number.isFinite(cl) && cl >= 0, 400, "Invalid Content-Length.");
+    check(cl <= maxBytes, 413, "Payload too large.");
+  }
+  let merged;
+  if (req.body && typeof req.body.getReader === "function") {
+    const reader = req.body.getReader();
+    const chunks = [];
+    let total = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const chunk = value instanceof Uint8Array ? value : new Uint8Array(value);
+      total += chunk.byteLength;
+      if (total > maxBytes) {
+        try {
+          await reader.cancel();
+        } catch {}
+        check(false, 413, "Payload too large.");
+      }
+      chunks.push(chunk);
+    }
+    merged = new Uint8Array(total);
+    let offset = 0;
+    for (const ch of chunks) {
+      merged.set(ch, offset);
+      offset += ch.byteLength;
+    }
+  } else {
+    const buf = new Uint8Array(await req.arrayBuffer());
+    check(buf.byteLength <= maxBytes, 413, "Payload too large.");
+    merged = buf;
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(merged));
+  } catch {
+    check(false, 400, "Invalid JSON.");
+  }
+  check(parsed && typeof parsed === "object" && !Array.isArray(parsed), 400, "Invalid request.");
+  return parsed;
+}
 export function str(v, len = 100, required = true) {
   check(
     typeof v === "string" &&
@@ -33,14 +78,22 @@ export function emailOf(v) {
   return e;
 }
 const enc = new TextEncoder();
+const keyCache = new Map();
 export async function mac(c, ...parts) {
-  const key = (c.key ??= await crypto.subtle.importKey(
-    "raw",
-    enc.encode(c.env.SECRET),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  ));
+  const secret = c.env.SECRET;
+  let key = c.key || keyCache.get(secret);
+  if (!key) {
+    key = await crypto.subtle.importKey(
+      "raw",
+      enc.encode(secret),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"],
+    );
+    if (keyCache.size >= 4) keyCache.clear();
+    keyCache.set(secret, key);
+  }
+  c.key = key;
   const bytes = await crypto.subtle.sign(
     "HMAC",
     key,
@@ -102,10 +155,17 @@ export async function send(c, to, subject, text, nonce) {
     },
     body: JSON.stringify({ from: c.env.FROM, to: [to], subject, text }),
   });
-  if (!response.ok) throw new Error("Mail transport failed");
+  if (!response.ok) {
+    const body = await response.text().catch(() => "");
+    throw new Error(`Mail transport failed (${response.status}): ${body.slice(0, 200)}`);
+  }
 }
 export function background(c, job) {
-  c.ctx.waitUntil(job.catch(() => console.error("Screening mail unavailable")));
+  c.ctx.waitUntil(
+    job.catch((err) =>
+      console.error("Screening mail unavailable:", err?.message || err),
+    ),
+  );
 }
 export async function notify(c, viewer, kind, occurrence) {
   const bits = { verify: 1, start: 2, complete: 4, return: 8 };

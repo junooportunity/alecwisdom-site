@@ -35,16 +35,18 @@ function paint(){
 }
 function setFollow(value){following=value;if(value){lastScroll=0;cancelAnimationFrame(frame);paint()}}
 async function loadBook(){if(book)return book;if(!bookPromise)bookPromise=fetch('/05_audio/henosis/full/book.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Narration could not load. Please try again.');return r.json()}).then(data=>{book=data;choice.replaceChildren();let group=null,part='';data.tracks.forEach((t,i)=>{if(t.part&&t.part!==part){group=document.createElement('optgroup');group.label=t.part;choice.append(group);part=t.part}else if(!t.part){group=null;part=''}const o=document.createElement('option');o.value=i;o.textContent=t.title;(group||choice).append(o)});return data}).catch(e=>{bookPromise=null;throw e});return bookPromise}
-async function play(){try{await audio.play();status.textContent=''}catch(e){if(e.name!=='AbortError')status.textContent='Press play to continue.'}}
+async function play(){try{audio.preload='auto';await audio.play();status.textContent=''}catch(e){if(e.name!=='AbortError')status.textContent='Press play to continue.'}}
 async function loadTrack(i,{autoplay=true,position=0,navigate=false}={}){
  save();const id=++request;audio.pause();cancelAnimationFrame(frame);clear();ready=false;loadingTrack=true;status.textContent='Loading…';controls();
  try{
   await loadBook();if(id!==request)return;if(i<0||i>=book.tracks.length)throw Error('Chapter unavailable.');
   const track=book.tracks[i];if(navigate){restoreAudioView=null;document.dispatchEvent(new CustomEvent('henosis-chapter-request',{detail:{anchor:track.anchor}}))}index=i;choice.value=String(i);controls();try{localStorage.setItem(key,JSON.stringify({id:track.id,time:position,rate,open:!bar.hidden,offset:.35}))}catch{}
   let data=manifests.get(track.id);if(!data){const response=await fetch('/05_audio/henosis/full/'+track.id+'.json?v='+book.version);if(!response.ok)throw Error('Chapter could not load. Please try again.');data=await response.json();if(id!==request)return;data=bind(data);manifests.set(track.id,data)}
-  if(id!==request)return;manifest=data;audio.src=data.src;audio.playbackRate=rate;audio.load();
+  if(id!==request)return;manifest=data;controls();
   const onLoaded=()=>{if(id!==request)return;audio.playbackRate=rate;audio.currentTime=Math.max(0,Math.min(position,Math.max(0,data.duration-.1)));ready=true;loadingTrack=false;status.textContent='';controls();lastScroll=0;save();if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:data.title,artist:'Alec Wisdom',album:'Henōsis'});}if(autoplay)play();else{paint();restoreNarrationView()}};
+  audio.preload=autoplay?'auto':'metadata';
   audio.addEventListener('loadedmetadata',onLoaded,{once:true});
+  audio.src=data.src;audio.playbackRate=rate;audio.load();
  }catch(e){if(id!==request)return;status.textContent=e.message;ready=false;loadingTrack=false;controls()}
 }
 start.addEventListener('click',async()=>{

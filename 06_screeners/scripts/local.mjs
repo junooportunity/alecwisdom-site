@@ -25,6 +25,8 @@ export async function local(port, { seed = false, tiny = false } = {}) {
  export default {fetch:(req,env,ctx)=>{
   if(req.url===env.ORIGIN+'/demo')return Response.redirect(${JSON.stringify(url)},302)
   if(new URL(req.url).pathname==='/__mail'&&new URL(req.url).origin===env.ORIGIN&&req.headers.get('X-Screening')==='1') return env.INBOX.fetch(req)
+  const p = new URL(req.url).pathname;
+  if (p.startsWith('/01_images/') || p.startsWith('/02_images/')) return env.SITE_ASSETS.fetch(req);
   return serve(req,env,ctx,msg=>env.INBOX.fetch('http://mail/',{method:'POST',body:JSON.stringify(msg)}))
  }}
  `,
@@ -46,6 +48,7 @@ export async function local(port, { seed = false, tiny = false } = {}) {
           compatibilityDate: "2026-10-01",
           bindings,
           d1Databases: ["DB"],
+          kvNamespaces: ["TRIAL_EMAILS"],
           r2Buckets: ["MEDIA"],
           serviceBindings: {
             INBOX: async (req) => {
@@ -60,6 +63,23 @@ export async function local(port, { seed = false, tiny = false } = {}) {
                 headers: { "Cache-Control": "no-store" },
               });
             },
+            SITE_ASSETS: (req) => {
+              const path = decodeURIComponent(new URL(req.url).pathname);
+              const full = "../00_site" + path;
+              if (!existsSync(full)) return new Response("Not found", { status: 404 });
+              const ext = path.split(".").pop().toLowerCase();
+              const type = {
+                webp: "image/webp",
+                png: "image/png",
+                jpg: "image/jpeg",
+                jpeg: "image/jpeg",
+                svg: "image/svg+xml",
+                ico: "image/x-icon",
+              }[ext] || "application/octet-stream";
+              return new Response(readFileSync(full), {
+                headers: { "Content-Type": type },
+              });
+            },
             ASSETS: (req) => {
               const path = new URL(req.url).pathname;
               const type = {
@@ -70,6 +90,7 @@ export async function local(port, { seed = false, tiny = false } = {}) {
                 woff2: "font/woff2",
                 webp: "image/webp",
                 png: "image/png",
+                jpg: "image/jpeg",
               }[path.split(".").pop()];
               return new Response(readFileSync("public" + path), {
                 headers: { "Content-Type": type },
@@ -90,6 +111,16 @@ export async function local(port, { seed = false, tiny = false } = {}) {
     "migrations/0004_script_passwords.sql",
     "migrations/0005_additional_features.sql",
     "migrations/0006_feature_pitch_decks.sql",
+    "migrations/0007_ousia.sql",
+    "migrations/0008_golden_arrow.sql",
+    "migrations/0009_poimandres.sql",
+    "migrations/0010_long_dark_home.sql",
+    "migrations/0011_multisite_telemetry.sql",
+    "migrations/0012_festivals.sql",
+    "migrations/0013_indexes.sql",
+    "migrations/0014_feature_packets.sql",
+    "migrations/0015_personal_os.sql",
+    "migrations/0016_simplefin.sql",
   ]) {
     await db.exec(
       readFileSync(file, "utf8")
@@ -116,9 +147,18 @@ export async function local(port, { seed = false, tiny = false } = {}) {
       .prepare(sql)
       .bind(...args)
       .run();
-  const invite = async (key, address, first, last, category, age) =>
+  const invite = async (
+    key,
+    address,
+    first,
+    last,
+    category,
+    age,
+    packetFeature = "",
+    directorNote = "",
+  ) =>
     query(
-      "INSERT INTO invites VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      "INSERT INTO invites (id,film,email,first,last,label,category,notes,created,expires,revoked,max_views,alerts,packet_feature,director_note) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
       key,
       "an-unsaying",
       address,
@@ -132,8 +172,19 @@ export async function local(port, { seed = false, tiny = false } = {}) {
       null,
       null,
       null,
+      packetFeature,
+      directorNote,
     );
-  await invite("sample", email, "Sam", "Rivera", "Producer", 1);
+  await invite(
+    "sample",
+    email,
+    "Sam",
+    "Rivera",
+    "Producer",
+    1,
+    "jewel-of-the-silent-plain",
+    "",
+  );
 
   if (seed) {
     const people = [
@@ -505,7 +556,7 @@ export async function local(port, { seed = false, tiny = false } = {}) {
     }
 
     await query(
-      "INSERT INTO site_campaigns VALUES (?,?,?,?,?,?,?)",
+      "INSERT INTO site_campaigns (slug,label,target_path,notify,created,last_notified,notes,site) VALUES (?,?,?,?,?,?,?,?)",
       "sxsw",
       "SXSW Programmers",
       "/an-unsaying",
@@ -513,9 +564,10 @@ export async function local(port, { seed = false, tiny = false } = {}) {
       now - 5 * day,
       0,
       "Short film submission outreach",
+      "alecwisdom.com",
     );
     await query(
-      "INSERT INTO site_campaigns VALUES (?,?,?,?,?,?,?)",
+      "INSERT INTO site_campaigns (slug,label,target_path,notify,created,last_notified,notes,site) VALUES (?,?,?,?,?,?,?,?)",
       "a24",
       "A24 Acquisitions",
       "/an-unsaying",
@@ -523,6 +575,7 @@ export async function local(port, { seed = false, tiny = false } = {}) {
       now - 3 * day,
       0,
       "",
+      "alecwisdom.com",
     );
     await query(
       `INSERT INTO site_requests VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,

@@ -16,6 +16,7 @@ import {
   str,
   send,
 } from "./common.js";
+import { getPacket, mintScriptAccess } from "./packets.js";
 export async function link(c, a) {
   return (
     c.env.ORIGIN +
@@ -92,7 +93,7 @@ export async function session(c) {
     );
   return one(
     c,
-    `SELECT s.id,s.viewer,s.invite,s.email,s.expires,v.position,i.max_views,v.first,v.last
+    `SELECT s.id,s.viewer,s.invite,s.email,s.expires,v.position,i.max_views,v.first,v.last,i.packet_feature,i.director_note
  FROM sessions s JOIN viewers v ON v.id=s.viewer JOIN invites i ON i.id=s.invite
  WHERE s.id=? AND s.scope=? AND s.expires>? AND v.blocked IS NULL AND i.revoked IS NULL
  AND i.expires>? AND i.film=s.scope AND (i.email=s.email OR (i.email IS NULL AND ?='link'))`,
@@ -114,18 +115,67 @@ export async function state(c) {
       c.film.media &&
       (await c.env.MEDIA.head(c.film.media.replace(/\.mp4$/, "-720p.mp4")))
     );
+    let packet = null;
+    if (s.packet_feature) {
+      const pkt = getPacket(s.packet_feature);
+      if (pkt) {
+        const [scriptRow, deckRow] = await Promise.all([
+          one(c, "SELECT slug,pages,r2_key FROM scripts WHERE slug=?", pkt.scriptSlug),
+          one(c, "SELECT slug,pages,r2_key FROM scripts WHERE slug=?", pkt.deckSlug),
+        ]);
+        packet = {
+          slug: pkt.slug,
+          title: pkt.title,
+          facts: pkt.facts,
+          status: pkt.status,
+          logline: pkt.logline,
+          directorNote: s.director_note || pkt.defaultDirectorNote,
+          poster: pkt.poster,
+          scriptSlug: pkt.scriptSlug,
+          deckSlug: pkt.deckSlug,
+          hasScript: !!scriptRow?.r2_key,
+          hasDeck: !!deckRow?.r2_key,
+          scriptPages: scriptRow?.pages || pkt.pages,
+          deckUrl: "/scripts/" + pkt.deckSlug,
+          scriptUrl: "/scripts/" + pkt.scriptSlug,
+        };
+      }
+    }
     return json({
       verified: true,
       position: s.position,
       seconds: c.film.seconds,
       captioned: !!c.film.captions,
       qualities: has720 ? ["1080p", "720p"] : ["1080p"],
+      packet,
     });
   }
   return json({
     verified: false,
     prefill: a?.email ? { first: a.first, last: a.last, email: a.email } : null,
   });
+}
+export async function openPacket(c) {
+  const s = c.session;
+  check(s && s.packet_feature, 404, "No feature packet is attached to this screening.");
+  const pkt = getPacket(s.packet_feature);
+  check(pkt, 404, "Feature packet unavailable.");
+  const target = str(c.body?.target || "script", 20);
+  check(target === "script" || target === "deck", 400);
+  const viewer = {
+    email: s.email,
+    first: s.first,
+    last: s.last,
+    viewer: s.viewer,
+    invite: s.invite,
+    expires: s.expires,
+  };
+  const minted = await mintScriptAccess(
+    c,
+    target === "deck" ? pkt.deckSlug : pkt.scriptSlug,
+    viewer,
+  );
+  return json({ ok: true, url: minted.url }, minted.cookieHeader);
 }
 export async function logout(c) {
   if (c.session) await run(c, "DELETE FROM sessions WHERE id=?", c.session.id);

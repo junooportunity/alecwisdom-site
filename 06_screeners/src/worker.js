@@ -1,6 +1,7 @@
-import { authenticate, directWatch, session, state, logout } from "./auth.js";
+import { authenticate, directWatch, session, state, logout, openPacket } from "./auth.js";
 import { media, begin, event, renew } from "./play.js";
 import { manage, cleanup } from "./admin.js";
+import { scheduledPersonalSync } from "./personal.js";
 import { ingest } from "./telemetry.js";
 import { submitRequest } from "./requests.js";
 import {
@@ -13,7 +14,7 @@ import {
   scriptRead,
   adminScriptUpload,
 } from "./scripts.js";
-import { check, json, one, rate } from "./common.js";
+import { check, json, one, rate, readBoundedJson } from "./common.js";
 
 const security = {
   "Cache-Control": "private, no-store, max-age=0",
@@ -24,30 +25,36 @@ const security = {
   "Cross-Origin-Resource-Policy": "same-origin",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
   "Content-Security-Policy":
-    "default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; media-src 'self'; img-src 'self' data: blob:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+    "default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self' https://phone.nb.alecwisdom.com:8443; media-src 'self'; img-src 'self' data: blob:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
 };
 
 async function routeScript(c, url, slug, path) {
   const { req, env } = c;
-  c.script = await one(c, "SELECT * FROM scripts WHERE slug=?", slug);
-  check(c.script, 404);
   c.base = "/scripts/" + slug;
   const get = ["GET", "HEAD"].includes(req.method);
 
   if (
     get &&
     [
-      "",
       "style.css",
+      "theme.js",
       "script-reader.js",
       "vendor/pdf.min.mjs",
       "vendor/pdf.worker.min.mjs",
     ].includes(path)
   ) {
-    const assetPath = path || "script.html";
-    const res = await env.ASSETS.fetch(new Request(url.origin + "/" + assetPath));
+    const res = await env.ASSETS.fetch(new Request(url.origin + "/" + path));
     check(res.ok, 404);
-    if (path) return res;
+    c.staticAsset = true;
+    return res;
+  }
+
+  c.script = await one(c, "SELECT * FROM scripts WHERE slug=?", slug);
+  check(c.script, 404);
+
+  if (get && path === "") {
+    const res = await env.ASSETS.fetch(new Request(url.origin + "/script.html"));
+    check(res.ok, 404);
     const safeTitle = c.script.title.replace(/[&<>"']/g, "");
     const safeSub = (c.script.subtitle || "Feature Screenplay").replace(
       /[&<>"']/g,
@@ -73,11 +80,17 @@ async function routeScript(c, url, slug, path) {
                       : slug === "long-dark-home" || slug === "long-dark-home-pitch-deck"
                         ? "/long-dark-home"
                         : "/";
+    const ogImagePath =
+      returnHref !== "/"
+        ? `${env.ORIGIN}/01_images/OG${returnHref}.jpg?v=3`
+        : `${env.ORIGIN}/01_images/og-preview.jpg?v=4`;
+    const ogBlock = `<meta property="og:type" content="website" />\n    <meta property="og:url" content="${env.ORIGIN}${c.base}" />\n    <meta property="og:site_name" content="Alec Wisdom" />\n    <meta property="og:title" content="${safeTitle}" />\n    <meta property="og:description" content="${safeSub} · Private Material" />\n    <meta property="og:image" content="${ogImagePath}" />\n    <meta property="og:image:type" content="image/jpeg" />\n    <meta property="og:image:width" content="1200" />\n    <meta property="og:image:height" content="630" />\n    <meta name="twitter:card" content="summary_large_image" />\n    <meta name="twitter:title" content="${safeTitle}" />\n    <meta name="twitter:description" content="${safeSub} · Private Material" />\n    <meta name="twitter:image" content="${ogImagePath}" />`;
     const html = (await res.text())
       .replaceAll("@@BASE@@", c.base)
       .replaceAll("@@TITLE@@", safeTitle)
       .replaceAll("@@SUBTITLE@@", safeSub)
       .replaceAll("@@RETURN@@", returnHref)
+      .replace("@@OG@@", ogBlock)
       .replaceAll("@@DEMO@@", c.mail ? "true" : "false");
     return new Response(html, {
       headers: { "Content-Type": "text/html; charset=utf-8" },
@@ -90,20 +103,15 @@ async function routeScript(c, url, slug, path) {
   }
 
   check(req.method === "POST" && path.startsWith("api/"), 405);
+  const action = path.slice(4);
   check(
     req.headers.get("Origin") === env.ORIGIN &&
       req.headers.get("X-Screening") === "1" &&
       req.headers.get("Content-Type")?.split(";")[0] === "application/json",
     403,
   );
-  check(Number(req.headers.get("Content-Length") ?? Infinity) <= 16384, 413);
-  try {
-    c.body = await req.json();
-  } catch {
-    check(false);
-  }
-  check(c.body && typeof c.body === "object" && !Array.isArray(c.body));
-  const action = path.slice(4);
+  const maxBody = c.admin && action === "personal-tx-import" ? 131072 : 16384;
+  c.body = await readBoundedJson(req, maxBody);
   c.ip = req.headers.get("CF-Connecting-IP") || "local";
 
   if (action === "state") {
@@ -136,7 +144,12 @@ async function route(c) {
     "Screenings are unavailable.",
   );
   check(url.origin === env.ORIGIN, 403);
-  if (url.pathname === "/api/t") return ingest(c);
+  if (url.pathname === "/api/t") {
+    if (req.method === "OPTIONS") {
+      return new Response(null, { status: 204 });
+    }
+    return ingest(c);
+  }
   if (url.pathname === "/api/request") return submitRequest(c);
 
   const scriptMatch = url.pathname.match(/^\/scripts\/([a-z0-9-]+)(?:\/(.*))?$/);
@@ -145,7 +158,7 @@ async function route(c) {
   }
 
   const parts = url.pathname.match(
-    /^\/(admin\/screeners|admin\/scripts|admin\/requests|admin|([a-z0-9-]+)\/screener)(?:\/(.*))?$/,
+    /^\/(admin\/screeners|admin\/scripts|admin\/festivals|admin\/requests|admin\/monos|admin\/personal|admin\/finance|admin\/habits|admin\/journal|admin|([a-z0-9-]+)\/screener)(?:\/(.*))?$/,
   );
   check(parts, 404);
   c.admin = parts[1] === "admin" || parts[1].startsWith("admin/");
@@ -154,41 +167,58 @@ async function route(c) {
       ? "screeners"
       : parts[1] === "admin/scripts"
         ? "scripts"
-        : parts[1] === "admin/requests"
-          ? "requests"
-          : "activity";
+        : parts[1] === "admin/festivals"
+          ? "festivals"
+          : parts[1] === "admin/requests"
+            ? "requests"
+            : parts[1] === "admin/monos"
+              ? "monos"
+              : parts[1] === "admin/personal" || parts[1] === "admin/finance"
+                ? "finance"
+                : parts[1] === "admin/habits"
+                  ? "habits"
+                  : parts[1] === "admin/journal"
+                    ? "journal"
+                    : "activity";
   c.base = "/" + parts[1];
   c.scope = c.admin ? "@admin" : parts[2];
   const path = parts[3] || "";
-  if (!c.admin) {
-    c.film = await one(c, "SELECT * FROM films WHERE slug=?", c.scope);
-    check(c.film, 404);
-  }
   const get = ["GET", "HEAD"].includes(req.method);
   if (
     get &&
-    [
-      "",
+    ([
       "style.css",
+      "theme.js",
       "app.js",
       "dusk.webp",
       "poster.webp",
       "title.png",
+      "mpm-logo.png",
       "og.jpg",
       "houston.woff2",
-      "dashboard.js",
-      "metrics.js",
       "vendor/pdf.min.mjs",
       "vendor/pdf.worker.min.mjs",
-    ].includes(path)
+    ].includes(path) ||
+      /^logos\/[a-z0-9-]+\.png$/.test(path))
   ) {
-    if (["dashboard.js", "metrics.js"].includes(path))
-      check(c.admin && (await session(c)), 401);
-    const res = await env.ASSETS.fetch(
-      new Request(url.origin + "/" + (path || "index.html")),
-    );
+    const res = await env.ASSETS.fetch(new Request(url.origin + "/" + path));
     check(res.ok, 404);
-    if (path) return res;
+    c.staticAsset = true;
+    return res;
+  }
+  if (get && ["dashboard.js", "metrics.js", "personal-ui.js", "mobile-scenes.js"].includes(path)) {
+    check(c.admin && (await session(c)), 401);
+    const res = await env.ASSETS.fetch(new Request(url.origin + "/" + path));
+    check(res.ok, 404);
+    return res;
+  }
+  if (!c.admin) {
+    c.film = await one(c, "SELECT * FROM films WHERE slug=?", c.scope);
+    check(c.film, 404);
+  }
+  if (get && path === "") {
+    const res = await env.ASSETS.fetch(new Request(url.origin + "/index.html"));
+    check(res.ok, 404);
     let html = (await res.text())
       .replaceAll("@@BASE@@", c.base)
       .replaceAll("@@ADMIN@@", c.admin ? "true" : "false")
@@ -240,13 +270,8 @@ async function route(c) {
       req.headers.get("Content-Type")?.split(";")[0] === "application/json",
     403,
   );
-  check(Number(req.headers.get("Content-Length") ?? Infinity) <= 16384, 413);
-  try {
-    c.body = await req.json();
-  } catch {
-    check(false);
-  }
-  check(c.body && typeof c.body === "object" && !Array.isArray(c.body));
+  const maxBody = c.admin && action === "personal-tx-import" ? 131072 : 16384;
+  c.body = await readBoundedJson(req, maxBody);
   c.ip = req.headers.get("CF-Connecting-IP") || "local";
   if (action === "state") {
     if (!c.session) await rate(c, "open", c.ip, 100, 60000);
@@ -260,12 +285,14 @@ async function route(c) {
   if (action === "begin") return begin(c);
   if (action === "event") return event(c);
   if (action === "renew") return renew(c);
+  if (action === "packet-open") return openPacket(c);
   check(false, 404);
 }
 export async function serve(req, env, ctx, mail) {
+  const c = { req, env, ctx, mail, now: Date.now() };
   let res;
   try {
-    res = await route({ req, env, ctx, mail, now: Date.now() });
+    res = await route(c);
   } catch (e) {
     if (!e.status) console.error("Screening request failed", e.name);
     res = new Response(
@@ -280,9 +307,34 @@ export async function serve(req, env, ctx, mail) {
   }
   const result = new Response(req.method === "HEAD" ? null : res.body, res);
   for (const [k, v] of Object.entries(security)) result.headers.set(k, v);
+  const url = new URL(req.url);
+  if (c.staticAsset && res.ok) {
+    result.headers.set(
+      "Cache-Control",
+      url.searchParams.has("v")
+        ? "public, max-age=31536000, immutable"
+        : "public, max-age=3600",
+    );
+  }
+  if (url.pathname === "/api/t") {
+    const reqOrigin = req.headers.get("Origin") || "";
+    const allowed = new Set([
+      env.ORIGIN,
+      env.MPM_ORIGIN || "https://monosprosmonon.com",
+      "https://www.monosprosmonon.com",
+    ]);
+    if (allowed.has(reqOrigin)) {
+      result.headers.set("Access-Control-Allow-Origin", reqOrigin);
+      result.headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+      result.headers.set("Access-Control-Allow-Headers", "Content-Type");
+      result.headers.set("Vary", "Origin");
+      result.headers.set("Cross-Origin-Resource-Policy", "cross-origin");
+    }
+  }
   return result;
 }
 export default {
   fetch: (req, env, ctx) => serve(req, env, ctx),
-  scheduled: (_, env, ctx) => ctx.waitUntil(cleanup(env)),
+  scheduled: (_, env, ctx) =>
+    ctx.waitUntil(Promise.all([cleanup(env), scheduledPersonalSync(env)])),
 };

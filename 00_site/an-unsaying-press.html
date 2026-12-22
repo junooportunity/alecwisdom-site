@@ -1,10 +1,9 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <script src="/theme.js?v=14"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#080808">
-  <meta name="color-scheme" content="dark">
   <title>An Unsaying Press</title>
   <meta name="description" content="Electronic Press Kit and downloadable press assets for An Unsaying (2027), written and directed by Alec Wisdom.">
   <meta name="robots" content="noindex, nofollow">
@@ -14,15 +13,18 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/01_images/icons/icon-16x16.png?v=3">
   <link rel="apple-touch-icon" sizes="180x180" href="/01_images/icons/apple-icon.png?v=3">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="https://alecwisdom.com/an-unsaying/press">
+  <meta property="og:site_name" content="Alec Wisdom">
   <meta property="og:title" content="An Unsaying Press">
   <meta property="og:description" content="Electronic Press Kit and press assets for An Unsaying (2027), written and directed by Alec Wisdom.">
-  <meta property="og:image" content="https://alecwisdom.com/01_images/OG/an-unsaying.jpg?v=1">
+  <meta property="og:image" content="https://alecwisdom.com/01_images/OG/an-unsaying-press.jpg?v=4">
   <meta property="og:image:type" content="image/jpeg">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
+  <meta property="og:image:width" content="1000">
+  <meta property="og:image:height" content="1500">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="An Unsaying Press">
-  <meta name="twitter:image" content="https://alecwisdom.com/01_images/OG/an-unsaying.jpg?v=1">
+  <meta name="twitter:description" content="Electronic Press Kit and press assets for An Unsaying (2027), written and directed by Alec Wisdom.">
+  <meta name="twitter:image" content="https://alecwisdom.com/01_images/OG/an-unsaying-press.jpg?v=4">
   <style>
     @font-face {
       font-family: "Houston Film";
@@ -114,7 +116,7 @@
       width: var(--press-col-w);
       border-radius: 28px;
       isolation: isolate;
-      box-shadow: 0px 6px var(--lg-outer-shadow-blur) rgba(0, 0, 0, 0.28);
+      box-shadow: none;
     }
 
     .nav::before {
@@ -142,12 +144,7 @@
       isolation: isolate;
     }
 
-    .nav:hover::before,
-    .nav:has(a:hover)::before {
-      background-color: rgba(var(--lg-tint-color), calc(var(--lg-tint-opacity) + 0.04));
-    }
-
-    .nav a {
+.nav a {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -428,6 +425,24 @@
       <div class="assets-panel-inner">
         <ul class="assets-list">
           <li>
+            <a class="asset-link" href="/02_images/an-unsaying-epk/An-Unsaying-Complete-Press-Kit.zip" download="An-Unsaying-Complete-Press-Kit.zip" data-press-download="Complete Press Kit ZIP">
+              <span class="asset-name">Complete Press Kit</span>
+              <span class="asset-meta">ALL · ZIP ↓</span>
+            </a>
+          </li>
+          <li>
+            <a class="asset-link" href="/An-Unsaying-EPK.pdf?v=58ff60f23cff" download="An-Unsaying-EPK.pdf" data-press-download="An Unsaying EPK PDF">
+              <span class="asset-name">Electronic Press Kit</span>
+              <span class="asset-meta">PDF ↓</span>
+            </a>
+          </li>
+          <li>
+            <a class="asset-link" href="/02_images/an-unsaying-epk/An-Unsaying-Press-Assets.zip?v=2" download="An-Unsaying-Press-Assets.zip" data-press-download="Stills and Portraits ZIP">
+              <span class="asset-name">Stills &amp; Portraits</span>
+              <span class="asset-meta">17 FILES · ZIP ↓</span>
+            </a>
+          </li>
+          <li>
             <a class="asset-link" href="/02_images/an-unsaying-epk/an-unsaying-poster.png" download="An-Unsaying-Poster.png" data-press-download="Official Poster">
               <span class="asset-name">Official Poster</span>
               <span class="asset-meta">PNG ↓</span>
@@ -437,18 +452,6 @@
             <a class="asset-link" href="/01_images/Logos/an-unsaying-title-cropped.png" download="An-Unsaying-Title.png" data-press-download="Title Treatment">
               <span class="asset-name">Title Treatment</span>
               <span class="asset-meta">PNG ↓</span>
-            </a>
-          </li>
-          <li>
-            <a class="asset-link" href="/02_images/an-unsaying-epk/An-Unsaying-Press-Assets.zip" download="An-Unsaying-Press-Assets.zip" data-press-download="Stills and Portraits ZIP">
-              <span class="asset-name">Stills &amp; Portraits</span>
-              <span class="asset-meta">ZIP ↓</span>
-            </a>
-          </li>
-          <li>
-            <a class="asset-link" href="/An-Unsaying-EPK.pdf?v=58ff60f23cff" download="An-Unsaying-EPK.pdf" data-press-download="An Unsaying EPK PDF">
-              <span class="asset-name">Electronic Press Kit</span>
-              <span class="asset-meta">PDF ↓</span>
             </a>
           </li>
         </ul>
@@ -483,13 +486,13 @@
           const frameH = (navW - 16) * (3670 / 2500) + 14;
           const innerH = frameH + 119;
           const frameTop = (vh - innerH) / 2 + 63;
-          top = Math.max(12, Math.round(frameTop - navH - 14));
+          top = Math.max(48, Math.round(frameTop - navH - 14));
         } else {
           const imgW = Math.min(0.72 * vw, 430);
           const frameH = imgW * (3670 / 2500) + 22;
           const innerH = frameH + 77.5;
           const frameTop = (vh - innerH) / 2;
-          top = Math.max(12, Math.round(frameTop - navH - 24));
+          top = Math.max(64, Math.round(frameTop - navH - 24));
         }
         root.style.setProperty("--nav-top", top + "px");
         root.style.setProperty("--nav-h", navH + "px");
@@ -500,6 +503,7 @@
       if (document.fonts) document.fonts.ready.then(placePortraitNav);
     })();
   </script>
+  <script src="/optical-plate.js?v=4" defer></script>
   <script src="/site.js" defer></script>
 </body>
 </html>

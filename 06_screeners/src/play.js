@@ -132,33 +132,67 @@ export async function media(c, parts) {
       ? c.film.media.replace(/\.mp4$/, "-720p.mp4")
       : c.film.media;
   check(obj, 404);
-  let info = await store.head(obj);
-  if (!info && file === "film-720p.mp4" && c.film.media) {
-    obj = c.film.media;
-    info = await store.head(obj);
+  const requested = c.req.headers.get("Range");
+  if (c.req.method === "HEAD") {
+    let info = await store.head(obj);
+    if (!info && file === "film-720p.mp4" && c.film.media) {
+      obj = c.film.media;
+      info = await store.head(obj);
+    }
+    check(info, 404);
+    const h = {
+      "Content-Type": caption ? "text/vtt; charset=utf-8" : "video/mp4",
+      "Accept-Ranges": "bytes",
+      ETag: info.httpEtag,
+      "Content-Disposition": "inline",
+    };
+    const r = range(requested, info.size);
+    if (!r)
+      return new Response(null, {
+        status: 416,
+        headers: { ...h, "Content-Range": "bytes */" + info.size },
+      });
+    h["Content-Length"] = String(r.length);
+    if (requested)
+      h["Content-Range"] =
+        "bytes " + r.offset + "-" + (r.offset + r.length - 1) + "/" + info.size;
+    return new Response(null, { status: requested ? 206 : 200, headers: h });
   }
-  check(info, 404);
+
+  // Single-RTT R2 GET: pass Range header directly so R2 returns size, etag, range, and body in one call.
+  const getOpts = requested ? { range: c.req.headers } : undefined;
+  let object = await store.get(obj, getOpts);
+  if (!object && file === "film-720p.mp4" && c.film.media) {
+    obj = c.film.media;
+    object = await store.get(obj, getOpts);
+  }
+  check(object, 404);
   const h = {
     "Content-Type": caption ? "text/vtt; charset=utf-8" : "video/mp4",
     "Accept-Ranges": "bytes",
-    ETag: info.httpEtag,
+    ETag: object.httpEtag,
     "Content-Disposition": "inline",
   };
-  const requested = c.req.headers.get("Range");
-  const r = range(requested, info.size);
-  if (!r)
-    return new Response(null, {
-      status: 416,
-      headers: { ...h, "Content-Range": "bytes */" + info.size },
-    });
-  h["Content-Length"] = String(r.length);
-  if (requested)
+  if (requested) {
+    const r = range(requested, object.size);
+    if (!r || !object.body) {
+      object.body?.cancel?.();
+      return new Response(null, {
+        status: 416,
+        headers: { ...h, "Content-Range": "bytes */" + object.size },
+      });
+    }
+    const rObj = object.range;
+    const off = typeof rObj?.offset === "number" ? rObj.offset : r.offset;
+    const len = typeof rObj?.length === "number" ? rObj.length : r.length;
+    h["Content-Length"] = String(len);
     h["Content-Range"] =
-      "bytes " + r.offset + "-" + (r.offset + r.length - 1) + "/" + info.size;
-  const body =
-    c.req.method === "HEAD" ? null : (await store.get(obj, { range: r }))?.body;
-  check(body || c.req.method === "HEAD", 404);
-  return new Response(body, { status: requested ? 206 : 200, headers: h });
+      "bytes " + off + "-" + (off + len - 1) + "/" + object.size;
+    return new Response(object.body, { status: 206, headers: h });
+  }
+  h["Content-Length"] = String(object.size);
+  check(object.body, 404);
+  return new Response(object.body, { status: 200, headers: h });
 }
 export async function event(c) {
   const b = c.body,

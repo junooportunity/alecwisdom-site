@@ -197,25 +197,73 @@ function drawWatermark(ctx, width, height, text) {
 
 async function openReader(info) {
   $("#entry").hidden = true;
+  document.documentElement.classList.add("script-locked");
+  document.body.classList.add("script-locked");
   const roomEl = $("#scriptRoom");
   roomEl.hidden = false;
   $("#leaveScript").onclick = logout;
+  const stageEl = $(".script-stage");
   const statusEl = $("#scriptStatus");
+  const placeholderEl = $("#scriptPlaceholder");
+  const firstBtn = $("#firstPage");
+  const zoomBtn = $("#zoomToggle");
+  const pageIndBtn = $("#pageIndicator");
+  const pageJumpInput = $("#pageJump");
+  const backLinkEl = $("#scriptRoomTitle");
   const canvas = $("#scriptCanvas");
   const ctx = canvas.getContext("2d");
 
+  const fromKey = "aw_script_from:" + base;
+  const qs = new URLSearchParams(location.search);
+  let fromScreening = false;
+  try {
+    if (qs.get("from") === "screening") {
+      sessionStorage.setItem(fromKey, "screening");
+      fromScreening = true;
+      history.replaceState(null, "", base);
+    } else {
+      fromScreening = sessionStorage.getItem(fromKey) === "screening";
+    }
+  } catch {}
+  if (backLinkEl) {
+    if (fromScreening) {
+      backLinkEl.href = "/an-unsaying/screener";
+      backLinkEl.textContent = "← Screening · " + info.title;
+    } else {
+      backLinkEl.href = info.returnHref || "/";
+      backLinkEl.textContent = "← " + info.title;
+    }
+  }
+
   const sub = String(info.subtitle || "").toLowerCase();
-  const docLabel = sub.includes("deck")
+  const isDeck = sub.includes("deck");
+  const docLabel = isDeck
     ? "pitch deck"
     : sub.includes("screenplay") || sub.includes("script")
       ? "screenplay"
       : "document";
   canvas.setAttribute("aria-label", docLabel + " page");
+  if (placeholderEl) {
+    placeholderEl.classList.toggle("is-landscape", isDeck);
+    placeholderEl.hidden = false;
+  }
 
   if (!info.hasPdf) {
+    if (placeholderEl) placeholderEl.hidden = true;
     statusEl.textContent = "This " + docLabel + " has not been uploaded yet.";
     $("#prevPage").disabled = $("#nextPage").disabled = true;
     return;
+  }
+
+  const placeKey = "aw_script_page:" + base;
+  let savedLocalPage = 0;
+  try {
+    const raw = Number(localStorage.getItem(placeKey));
+    if (Number.isInteger(raw) && raw >= 1) savedLocalPage = raw;
+  } catch {}
+  const initialHint = savedLocalPage || Math.max(1, Number(info.lastPage) || 1);
+  if (info.pages) {
+    $("#pageIndicator").textContent = Math.min(info.pages, initialHint) + " / " + info.pages;
   }
 
   statusEl.textContent = "Loading " + docLabel + "…";
@@ -229,16 +277,42 @@ async function openReader(info) {
       withCredentials: true,
     }).promise;
   } catch (e) {
+    if (placeholderEl) placeholderEl.hidden = true;
     statusEl.textContent = "Unable to load " + docLabel + ". Please refresh.";
     return;
   }
 
   const totalPages = doc.numPages;
   const readId = crypto.randomUUID();
-  let currentPage = Math.min(totalPages, Math.max(1, info.lastPage || 1));
+  let currentPage = Math.min(totalPages, Math.max(1, initialHint));
   let pageEnteredAt = Date.now();
   let rendering = false;
   let queuedPage = null;
+  let zoomed = false;
+  let renderGen = 0;
+  let prefetchRunning = false;
+  const renderCache = new Map();
+  const MAX_CACHE = 5;
+
+  function clearRenderCache() {
+    renderCache.clear();
+  }
+
+  function cacheSet(key, bmp) {
+    if (renderCache.has(key)) renderCache.delete(key);
+    renderCache.set(key, bmp);
+    while (renderCache.size > MAX_CACHE) {
+      const oldest = renderCache.keys().next().value;
+      renderCache.delete(oldest);
+    }
+  }
+
+  function savePlace(pageNum) {
+    try {
+      if (pageNum <= 1) localStorage.removeItem(placeKey);
+      else localStorage.setItem(placeKey, String(pageNum));
+    } catch {}
+  }
 
   function pushRead(pageNum, deltaSec, keepalive = false) {
     api(
@@ -260,53 +334,92 @@ async function openReader(info) {
     if (elapsed >= 0.2) pushRead(currentPage, elapsed, keepalive);
   }
 
+  async function computeMetrics(page) {
+    const baseViewport = page.getViewport({ scale: 1 });
+    const landscape = baseViewport.width > baseViewport.height;
+    const stageRect = stageEl.getBoundingClientRect();
+    const availW = Math.max(240, Math.floor(stageRect.width) - 4);
+    const availH = Math.max(240, Math.floor(stageRect.height) - 4);
+    const maxW = landscape ? Math.min(1440, availW) : Math.min(860, availW);
+    const fitScale = Math.min(
+      maxW / baseViewport.width,
+      availH / baseViewport.height,
+    );
+    const cssScale = zoomed ? (availW * 1.45) / baseViewport.width : fitScale;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const viewport = page.getViewport({ scale: cssScale * dpr });
+    return {
+      landscape,
+      viewport,
+      pixelW: Math.floor(viewport.width),
+      pixelH: Math.floor(viewport.height),
+      cssW: Math.round(baseViewport.width * cssScale),
+      cssH: Math.round(baseViewport.height * cssScale),
+    };
+  }
+
+  async function rasterizePage(num) {
+    const page = await doc.getPage(num);
+    const m = await computeMetrics(page);
+    const cacheKey = `${num}@${m.pixelW}x${m.pixelH}`;
+    const cached = renderCache.get(cacheKey);
+    if (cached) return { ...m, bitmap: cached, fromCache: true };
+
+    const off = document.createElement("canvas");
+    off.width = m.pixelW;
+    off.height = m.pixelH;
+    const offCtx = off.getContext("2d");
+    await page.render({ canvasContext: offCtx, viewport: m.viewport }).promise;
+    if (info.watermark) {
+      drawWatermark(offCtx, m.pixelW, m.pixelH, info.watermark);
+    }
+    cacheSet(cacheKey, off);
+    return { ...m, bitmap: off, fromCache: false };
+  }
+
+  async function prefetchAround(center, gen) {
+    if (prefetchRunning) return;
+    prefetchRunning = true;
+    try {
+      for (const target of [center + 1, center - 1]) {
+        if (gen !== renderGen || rendering) break;
+        if (target < 1 || target > totalPages) continue;
+        await rasterizePage(target);
+      }
+    } catch {
+      // ignore speculative prefetch errors
+    } finally {
+      prefetchRunning = false;
+    }
+  }
+
   async function render(num) {
     if (rendering) {
       queuedPage = num;
       return;
     }
     rendering = true;
+    const gen = ++renderGen;
     statusEl.textContent = "";
     try {
-      const page = await doc.getPage(num);
-      const baseViewport = page.getViewport({ scale: 1 });
-      const landscape = baseViewport.width > baseViewport.height;
-      roomEl.classList.toggle("is-landscape", landscape);
-
-      let cssScale;
-      if (landscape) {
-        const maxW = Math.min(1440, window.innerWidth - 36);
-        const maxH = Math.max(220, window.innerHeight - 132);
-        cssScale = Math.min(
-          maxW / baseViewport.width,
-          maxH / baseViewport.height,
-        );
-      } else {
-        const maxW = Math.min(860, window.innerWidth - 28);
-        const maxH = Math.max(420, window.innerHeight - 124);
-        cssScale = Math.min(
-          maxW / baseViewport.width,
-          maxH / baseViewport.height,
-        );
-      }
-
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const viewport = page.getViewport({ scale: cssScale * dpr });
-
-      canvas.width = Math.floor(viewport.width);
-      canvas.height = Math.floor(viewport.height);
-      canvas.style.width = Math.round(baseViewport.width * cssScale) + "px";
-      canvas.style.height = Math.round(baseViewport.height * cssScale) + "px";
-
-      await page.render({ canvasContext: ctx, viewport }).promise;
-      if (info.watermark) {
-        drawWatermark(ctx, canvas.width, canvas.height, info.watermark);
-      }
+      const m = await rasterizePage(num);
+      roomEl.classList.toggle("is-landscape", m.landscape);
+      if (canvas.width !== m.pixelW) canvas.width = m.pixelW;
+      if (canvas.height !== m.pixelH) canvas.height = m.pixelH;
+      canvas.style.width = m.cssW + "px";
+      canvas.style.height = m.cssH + "px";
+      ctx.clearRect(0, 0, m.pixelW, m.pixelH);
+      ctx.drawImage(m.bitmap, 0, 0);
       canvas.classList.add("ready");
+      if (placeholderEl) placeholderEl.hidden = true;
 
-      $("#pageIndicator").textContent = num + " / " + totalPages;
+      if (pageIndBtn) pageIndBtn.textContent = num + " / " + totalPages;
       $("#prevPage").disabled = num <= 1;
       $("#nextPage").disabled = num >= totalPages;
+      if (firstBtn) firstBtn.disabled = num <= 1;
+      if (zoomed && stageEl) stageEl.scrollTop = 0;
+
+      queueMicrotask(() => prefetchAround(num, gen));
     } finally {
       rendering = false;
       if (queuedPage !== null && queuedPage !== num) {
@@ -322,20 +435,97 @@ async function openReader(info) {
   let resizeTimer;
   addEventListener("resize", () => {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => render(currentPage), 160);
+    resizeTimer = setTimeout(() => {
+      clearRenderCache();
+      render(currentPage);
+    }, 160);
   });
+
+  function setZoom(next) {
+    zoomed = !!next;
+    roomEl.classList.toggle("is-zoomed", zoomed);
+    if (zoomBtn) {
+      zoomBtn.textContent = zoomed ? "Fit" : "Zoom";
+      zoomBtn.setAttribute("aria-pressed", String(zoomed));
+    }
+    clearRenderCache();
+    render(currentPage);
+  }
+
+  if (zoomBtn) {
+    zoomBtn.onclick = (e) => {
+      e.currentTarget.blur();
+      setZoom(!zoomed);
+    };
+  }
+
+  // Click-to-jump inline page input
+  function openPageJump() {
+    if (!pageIndBtn || !pageJumpInput) return;
+    pageIndBtn.hidden = true;
+    pageJumpInput.hidden = false;
+    pageJumpInput.value = String(currentPage);
+    pageJumpInput.focus();
+    pageJumpInput.select();
+  }
+  function closePageJump(commit) {
+    if (!pageIndBtn || !pageJumpInput || pageJumpInput.hidden) return;
+    const raw = parseInt(pageJumpInput.value.trim(), 10);
+    pageJumpInput.hidden = true;
+    pageIndBtn.hidden = false;
+    if (commit && Number.isFinite(raw)) {
+      go(raw);
+    }
+  }
+  if (pageIndBtn && pageJumpInput) {
+    pageIndBtn.onclick = openPageJump;
+    pageJumpInput.onkeydown = (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        closePageJump(true);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        closePageJump(false);
+      }
+    };
+    pageJumpInput.onblur = () => closePageJump(false);
+  }
+
+  let lastTap = 0;
+  canvas.addEventListener("dblclick", () => setZoom(!zoomed));
+  canvas.addEventListener(
+    "touchend",
+    (e) => {
+      if (e.changedTouches.length !== 1) return;
+      const now = Date.now();
+      if (now - lastTap < 280) {
+        e.preventDefault();
+        setZoom(!zoomed);
+        lastTap = 0;
+      } else {
+        lastTap = now;
+      }
+    },
+    { passive: false },
+  );
 
   function go(nextPage) {
     const clamped = Math.min(totalPages, Math.max(1, nextPage));
     if (clamped === currentPage) return;
     flushCurrent(false);
     currentPage = clamped;
+    savePlace(currentPage);
     pageEnteredAt = Date.now();
     pushRead(currentPage, 0);
     render(currentPage);
-    window.scrollTo({ top: 0, behavior: "instant" });
   }
 
+  if (firstBtn) {
+    firstBtn.onclick = (e) => {
+      e.currentTarget.blur();
+      go(1);
+    };
+  }
   $("#prevPage").onclick = (e) => {
     e.currentTarget.blur();
     go(currentPage - 1);
@@ -374,15 +564,7 @@ async function openReader(info) {
   window.addEventListener(
     "wheel",
     (e) => {
-      if (roomEl.hidden) return;
-      const docEl = document.documentElement;
-      const scrollable = docEl.scrollHeight - window.innerHeight > 8;
-      if (scrollable) {
-        const canDown = window.scrollY < docEl.scrollHeight - window.innerHeight - 2;
-        const canUp = window.scrollY > 2;
-        if ((e.deltaY > 0 && canDown) || (e.deltaY < 0 && canUp)) return;
-      }
-
+      if (roomEl.hidden || zoomed) return;
       const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
       if (!d) return;
       e.preventDefault();
@@ -447,9 +629,7 @@ async function openReader(info) {
   roomEl.addEventListener(
     "touchmove",
     (e) => {
-      if (!swipeStart || swipeStart.consumed || e.touches.length !== 1) return;
-      const docEl = document.documentElement;
-      if (docEl.scrollHeight - window.innerHeight > 8) return;
+      if (zoomed || !swipeStart || swipeStart.consumed || e.touches.length !== 1) return;
       const dx = swipeStart.x - e.touches[0].clientX;
       const dy = swipeStart.y - e.touches[0].clientY;
       if (Math.max(Math.abs(dx), Math.abs(dy)) >= 44) {
@@ -464,7 +644,7 @@ async function openReader(info) {
   roomEl.addEventListener(
     "touchend",
     (e) => {
-      if (!swipeStart || swipeStart.consumed || !e.changedTouches.length) {
+      if (zoomed || !swipeStart || swipeStart.consumed || !e.changedTouches.length) {
         swipeStart = null;
         return;
       }
@@ -486,6 +666,7 @@ async function openReader(info) {
   window.addEventListener("pagehide", () => flushCurrent(true));
   setInterval(() => flushCurrent(false), 10000);
 
+  savePlace(currentPage);
   pushRead(currentPage, 0);
   await render(currentPage);
 }
@@ -494,6 +675,26 @@ async function load() {
   const info = await api("state", { token });
   hasPassword = !!info.hasPassword;
   if (info.returnHref) $("#returnLink").href = info.returnHref;
+  if (!info.hasPdf) {
+    const sub = String(info.subtitle || "").toLowerCase();
+    const docLabel = sub.includes("deck")
+      ? "pitch deck"
+      : sub.includes("screenplay") || sub.includes("script")
+        ? "screenplay"
+        : "document";
+    $("#identity").hidden = true;
+    $("#challenge").hidden = true;
+    $("#again").hidden = true;
+    $("#altAccess").hidden = true;
+    submit.hidden = true;
+    const box = $("#unavailableBox");
+    const txt = $("#unavailableText");
+    const ret = $("#unavailableReturn");
+    if (txt) txt.textContent = "This " + docLabel + " has not been uploaded yet.";
+    if (ret && info.returnHref) ret.href = info.returnHref;
+    if (box) box.hidden = false;
+    return;
+  }
   if (info.verified) {
     if (token) history.replaceState(null, "", base);
     await openReader(info);

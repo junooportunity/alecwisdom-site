@@ -156,7 +156,7 @@
           return;
         }
       }
-      if (["/jewel-of-the-silent-plain", "/knox-city", "/groundwater", "/whispers-of-heavenly-death", "/used-auto"].includes(path)) {
+      if (["/jewel-of-the-silent-plain", "/knox-city", "/groundwater", "/whispers-of-heavenly-death", "/used-auto", "/ousia", "/golden-arrow", "/poimandres", "/long-dark-home"].includes(path)) {
         const all = [...document.querySelectorAll("main > section.feature-page:not(.epk-return-home)")];
         const activeIdx = all.findIndex((s) => s.classList.contains("scene-on"));
         if (all.length && activeIdx >= 0) {
@@ -177,7 +177,7 @@
     if (active) return sceneIdFor(active);
     if (path === "/an-unsaying") return "unsaying";
     if (path === "/an-unsaying/press") return "press-hero";
-    if (["/jewel-of-the-silent-plain", "/knox-city", "/groundwater", "/whispers-of-heavenly-death", "/used-auto"].includes(path)) return "feature-hero";
+    if (["/jewel-of-the-silent-plain", "/knox-city", "/groundwater", "/whispers-of-heavenly-death", "/used-auto", "/ousia", "/golden-arrow", "/poimandres", "/long-dark-home"].includes(path)) return "feature-hero";
     if (path === "/henosis") return "book-top";
     if (path === "/archive") return "archive";
     return "bio-section";
@@ -201,7 +201,7 @@
               "#press-hero, #overview, #statement, #interview, #cast, #stills, #credits",
             ),
           ]
-      : ["/jewel-of-the-silent-plain", "/knox-city", "/groundwater", "/whispers-of-heavenly-death", "/used-auto"].includes(path)
+      : ["/jewel-of-the-silent-plain", "/knox-city", "/groundwater", "/whispers-of-heavenly-death", "/used-auto", "/ousia", "/golden-arrow", "/poimandres", "/long-dark-home"].includes(path)
         ? [
             ...document.querySelectorAll(
               "main > section.feature-page:not(.epk-return-home)",
@@ -290,6 +290,14 @@
           "used-auto": "Used Auto",
           "whispers-pitch-deck": "Whispers of Heavenly Death",
           "whispers-of-heavenly-death": "Whispers of Heavenly Death",
+          "ousia-pitch-deck": "Ousia",
+          ousia: "Ousia",
+          "golden-arrow-pitch-deck": "Golden Arrow",
+          "golden-arrow": "Golden Arrow",
+          "poimandres-pitch-deck": "Poimandres",
+          poimandres: "Poimandres",
+          "long-dark-home-pitch-deck": "Long Dark Home",
+          "long-dark-home": "Long Dark Home",
         };
         const detail = titles[slug] || document.title || slug;
         send(

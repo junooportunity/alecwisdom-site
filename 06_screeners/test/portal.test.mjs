@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { setTimeout as wait } from "node:timers/promises";
 import { local, admin, email } from "../scripts/local.mjs";
 import { measure, range } from "../src/play.js";
+import { encryptSecret, decryptSecret, classifySimpleFinAccount } from "../src/personal.js";
 import {
   summarize,
   retention,
@@ -290,14 +291,22 @@ test("First-party telemetry ingestion, admin exclusion, and unified /admin API",
   const { origin, mf, query, inbox } = await local(8797, { tiny: true });
   t.after(() => mf.dispose());
 
-  const beacon = async (body, { cookie = "", site = origin, status = 200 } = {}) => {
+  const beacon = async (
+    body,
+    {
+      cookie = "",
+      site = origin,
+      status = 200,
+      ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile Safari/604.1",
+    } = {},
+  ) => {
     const r = await fetch(origin + "/api/t", {
       method: "POST",
       headers: {
         Origin: site,
         Cookie: cookie,
         "Content-Type": "text/plain",
-        "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile Safari/604.1",
+        "User-Agent": ua,
       },
       body: JSON.stringify(body),
     });
@@ -373,6 +382,24 @@ test("First-party telemetry ingestion, admin exclusion, and unified /admin API",
     { cookie: owner },
   );
   assert.equal(ignored.ignored, true);
+
+  // Known bots and crawlers are ignored at ingest
+  const botIgnored = await beacon(
+    { visit: "visit-bot-1001", visitor: "visitor-bot-1", kind: "view", path: "/henosis" },
+    { ua: "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2)" },
+  );
+  assert.equal(botIgnored.ignored, true);
+
+  // Zero-engagement ghost visit from a cloud datacenter town is filtered out of /admin activity
+  const now = Date.now();
+  await query(
+    `INSERT INTO site_visits (id, visitor, site, started, updated, path, active_sec, max_depth, scenes, actions, country, region, city)
+     VALUES (?, ?, 'alecwisdom.com', ?, ?, '/henosis', 0, 0, '["book-top"]', 0, 'US', 'OR', 'Boardman')`,
+    "visit-dc-ghost",
+    "visitor-dc-ghost",
+    now,
+    now,
+  );
 
   // Verify aggregated activity payload
   const act = await postAdmin("activity", { range: "30d" }, owner);
@@ -586,6 +613,9 @@ test("First-party requests, campaign alerts, Henosis audio, and private script r
   );
   assert.equal(pwSet.hasPassword, true);
 
+  await (await mf.getD1Database("DB"))
+    .prepare("UPDATE scripts SET r2_key='scripts/jewel-pitch-deck.pdf', pages=16 WHERE slug='jewel-pitch-deck'")
+    .run();
   const deckState = await (
     await fetch(origin + "/scripts/jewel-pitch-deck/api/state", {
       method: "POST",
@@ -636,4 +666,398 @@ test("First-party requests, campaign alerts, Henosis audio, and private script r
   ).json();
   assert.equal(authedDeckState.verified, true);
   assert.equal(authedDeckState.watermark, "SAM PRODUCER");
+});
+
+test("Multi-site telemetry (Monos Pros Monon CORS, site isolation, campaigns, and trial KV)", async (t) => {
+  const { origin, mf, inbox } = await local(19145, { tiny: true });
+  t.after(() => mf.dispose());
+
+  // Verify CORS preflight from monosprosmonon.com
+  const optRes = await fetch(origin + "/api/t", {
+    method: "OPTIONS",
+    headers: { Origin: "https://monosprosmonon.com" },
+  });
+  assert.equal(optRes.status, 204);
+  assert.equal(
+    optRes.headers.get("access-control-allow-origin"),
+    "https://monosprosmonon.com",
+  );
+
+  // Cross-origin beacon from monosprosmonon.com
+  const mpmBeacon = async (body) => {
+    const res = await fetch(origin + "/api/t", {
+      method: "POST",
+      headers: {
+        Origin: "https://monosprosmonon.com",
+        "Content-Type": "text/plain",
+        "User-Agent": "Mozilla/5.0 (Macintosh) Safari/605.1.15",
+      },
+      body: JSON.stringify(body),
+    });
+    assert.equal(res.status, 200, await res.text());
+    assert.equal(
+      res.headers.get("access-control-allow-origin"),
+      "https://monosprosmonon.com",
+    );
+  };
+
+  await mpmBeacon({
+    visit: "mpm-visit-1001",
+    visitor: "mpm-vis-1001",
+    kind: "view",
+    path: "/05_pages/aletheia.html",
+    referrer: "https://alecwisdom.com/",
+    city: "London",
+    country: "GB",
+    active: 12,
+    depth: 25,
+  });
+  await mpmBeacon({
+    visit: "mpm-visit-1001",
+    visitor: "mpm-vis-1001",
+    kind: "scene",
+    path: "/aletheia",
+    target: "pricing",
+    active: 48,
+    depth: 90,
+  });
+  await mpmBeacon({
+    visit: "mpm-visit-1001",
+    visitor: "mpm-vis-1001",
+    kind: "action",
+    path: "/aletheia",
+    target: "checkout",
+    detail: "aletheia",
+    active: 55,
+    depth: 95,
+  });
+
+  // Seed a real trial record in TRIAL_EMAILS KV
+  const kv = await mf.getKVNamespace("TRIAL_EMAILS");
+  await kv.put(
+    "colorist@studio.test",
+    JSON.stringify({
+      name: "Jordan Lee",
+      verified: true,
+      created: "2026-12-18T14:00:00.000Z",
+      verified_at: "2026-12-18T14:02:00.000Z",
+    }),
+  );
+  await kv.put(
+    "download:colorist@studio.test:" + Date.now(),
+    JSON.stringify({ email: "colorist@studio.test", os: "macOS" }),
+  );
+
+  // Sign in as admin
+  const postAdmin = async (action, body, cookie = "") => {
+    const res = await fetch(origin + "/admin/api/" + action, {
+      method: "POST",
+      headers: {
+        Origin: origin,
+        "X-Screening": "1",
+        "Content-Type": "application/json",
+        ...(cookie ? { Cookie: cookie } : {}),
+      },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    assert.equal(res.status, 200, action + " " + JSON.stringify(data));
+    return { data, cookie: res.headers.get("set-cookie")?.split(";")[0] };
+  };
+
+  await postAdmin("request", { email: admin });
+  const code = inbox[0].text.match(/\b\d{6}\b/)[0];
+  const { cookie: owner } = await postAdmin("verify", { email: admin, code });
+
+  // Strict site isolation: AW should have 0 visits; MPM should have 1 visit on /aletheia
+  const { data: awAct } = await postAdmin("activity", { site: "alecwisdom.com", range: "30d" }, owner);
+  assert.equal(awAct.summary.visits, 0);
+
+  const { data: mpmAct } = await postAdmin("activity", { site: "monosprosmonon.com", range: "30d" }, owner);
+  assert.equal(mpmAct.summary.visits, 1);
+  assert.equal(mpmAct.summary.aletheiaViews, 1);
+  assert.equal(mpmAct.summary.checkoutClicks, 1);
+  assert.equal(mpmAct.topReferrers[0].source, "Alec Wisdom");
+  assert.equal(mpmAct.sceneAttention["/aletheia"].visits, 1);
+
+  // MPM campaign link uses monosprosmonon.com origin
+  const { data: camp } = await postAdmin(
+    "campaign-save",
+    { site: "monosprosmonon.com", slug: "ig-reel", label: "Instagram Reel", target_path: "/aletheia", notify: true },
+    owner,
+  );
+  assert.equal(camp.url, "https://monosprosmonon.com/aletheia?ref=ig-reel");
+
+  // MPM trials KV endpoint
+  const { data: trials } = await postAdmin("mpm-trials", {}, owner);
+  assert.equal(trials.connected, true);
+  assert.equal(trials.summary.signups, 1);
+  assert.equal(trials.summary.verified, 1);
+  assert.equal(trials.summary.downloads, 1);
+  assert.equal(trials.rows[0].email, "colorist@studio.test");
+
+  // Festivals calendar CRUD + seeded list
+  const { data: fests } = await postAdmin("festivals", { film: "an-unsaying" }, owner);
+  assert.ok(fests.rows.length >= 16);
+  const { data: created } = await postAdmin(
+    "festival-save",
+    {
+      film: "an-unsaying",
+      name: "Test Short Fest",
+      location: "Austin, TX",
+      deadline: "2027-06-01",
+      fee: 40,
+      oscar: true,
+      status: "submitted",
+      url: "https://filmfreeway.com/TestFest",
+    },
+    owner,
+  );
+  assert.ok(created.id);
+  const { data: fests2 } = await postAdmin("festivals", { film: "an-unsaying" }, owner);
+  assert.equal(fests2.summary.submitted, 1);
+  assert.equal(fests2.summary.spent, 40);
+  await postAdmin("festival-delete", { id: created.id }, owner);
+});
+
+test("Combined Short + Feature Pitch Packet SSO and Pitch Deck Emails", async (t) => {
+  const { origin, mf, inbox } = await local(8799, { tiny: true });
+  t.after(() => mf.dispose());
+
+  const post = async (path, action, body = {}, cookie = "", expected = 200) => {
+    const res = await fetch(origin + path + "/api/" + action, {
+      method: "POST",
+      headers: {
+        Origin: origin,
+        "X-Screening": "1",
+        "Content-Type": "application/json",
+        ...(cookie ? { Cookie: cookie } : {}),
+      },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    assert.equal(res.status, expected, `${path}/${action}: ${JSON.stringify(data)}`);
+    return { data, cookie: res.headers.get("set-cookie")?.split(";")[0] || "" };
+  };
+
+  // Dead /lookbook/* route is cleanly removed (404)
+  const deadLb = await fetch(origin + "/lookbook/jewel-of-the-silent-plain");
+  assert.equal(deadLb.status, 404);
+
+  // Sign in as admin and create a combined pitch packet invite
+  await post("/admin", "request", { email: admin });
+  const admCode = inbox[0].text.match(/\b\d{6}\b/)[0];
+  const { cookie: owner } = await post("/admin", "verify", { email: admin, code: admCode });
+
+  const { data: filmsCfg } = await post("/admin/screeners", "films", {}, owner);
+  assert.ok(filmsCfg.packetFeatures.some((f) => f.slug === "jewel-of-the-silent-plain"));
+
+  const customNote = "Cullen, thanks for watching An Unsaying. Jewel is the 117-page feature it comes from.";
+  const { data: created } = await post(
+    "/admin/screeners",
+    "create",
+    {
+      film: "an-unsaying",
+      type: "individual",
+      first: "Cullen",
+      last: "Conly",
+      email: "cullen@anonymous.test",
+      category: "Producer",
+      expires: Date.now() + 14 * 86400000,
+      max: null,
+      alerts: null,
+      notes: "Anonymous Content",
+      packet_feature: "jewel-of-the-silent-plain",
+      director_note: customNote,
+    },
+    owner,
+  );
+  const inviteToken = created.url.split("#invite=")[1];
+  assert.ok(inviteToken);
+
+  // Verify the manager's screener session
+  const rep = {
+    first: "Cullen",
+    last: "Conly",
+    email: "cullen@anonymous.test",
+    token: inviteToken,
+  };
+  await post("/an-unsaying/screener", "request", rep);
+  const repCode = inbox[0].text.match(/\b\d{6}\b/)[0];
+  const { cookie: scrCookie } = await post("/an-unsaying/screener", "verify", { ...rep, code: repCode });
+  assert.ok(scrCookie);
+
+  // Screener state returns the attached Jewel feature packet + custom director note
+  const { data: scrState } = await post("/an-unsaying/screener", "state", {}, scrCookie);
+  assert.equal(scrState.verified, true);
+  assert.equal(scrState.packet.slug, "jewel-of-the-silent-plain");
+  assert.equal(scrState.packet.directorNote, customNote);
+  assert.equal(scrState.packet.deckUrl, "/scripts/jewel-pitch-deck");
+  assert.equal(scrState.packet.scriptUrl, "/scripts/jewel-of-the-silent-plain");
+
+  // Single-click handoff into the watermarked PDF pitch deck (zero second login)
+  const { data: deckOpen, cookie: deckCookie } = await post(
+    "/an-unsaying/screener",
+    "packet-open",
+    { target: "deck" },
+    scrCookie,
+  );
+  assert.equal(deckOpen.url, "/scripts/jewel-pitch-deck?from=screening");
+  assert.ok(deckCookie);
+  const { data: deckState } = await post("/scripts/jewel-pitch-deck", "state", {}, deckCookie);
+  assert.equal(deckState.verified, true);
+  assert.equal(deckState.watermark, "CULLEN CONLY");
+
+  // Single-click handoff into the watermarked screenplay straight from the screening room
+  const { data: scOpen2, cookie: scCookie2 } = await post(
+    "/an-unsaying/screener",
+    "packet-open",
+    { target: "script" },
+    scrCookie,
+  );
+  assert.equal(scOpen2.url, "/scripts/jewel-of-the-silent-plain?from=screening");
+  assert.ok(scCookie2);
+  const { data: scState } = await post("/scripts/jewel-of-the-silent-plain", "state", {}, scCookie2);
+  assert.equal(scState.verified, true);
+  assert.equal(scState.watermark, "CULLEN CONLY");
+
+  // Unuploaded pitch deck exposes hasPdf:false in state and blocks OTP send
+  const { data: unupState } = await post("/scripts/groundwater-pitch-deck", "state", {});
+  assert.equal(unupState.verified, false);
+  assert.equal(unupState.hasPdf, false);
+  await post(
+    "/scripts/groundwater-pitch-deck",
+    "request",
+    { first: "Alec", last: "Wisdom", email: "deckcheck@example.test" },
+    "",
+    404,
+  );
+
+  // Verify uploaded pitch deck OTP email copy says Pitch Deck (never "private script")
+  await post(
+    "/admin/scripts",
+    "script-invite-create",
+    {
+      script: "jewel-pitch-deck",
+      type: "individual",
+      first: "Alec",
+      last: "Wisdom",
+      email: "deckcheck@example.test",
+      category: "Producer",
+      expires: Date.now() + 7 * 86400000,
+      watermark: true,
+    },
+    owner,
+  );
+  await mf.getD1Database("DB").then((d) =>
+    d.prepare("UPDATE scripts SET r2_key='scripts/jewel-pitch-deck.pdf', pages=16 WHERE slug='jewel-pitch-deck'").run(),
+  );
+  await post("/scripts/jewel-pitch-deck", "request", {
+    first: "Alec",
+    last: "Wisdom",
+    email: "deckcheck@example.test",
+  });
+  assert.match(inbox[0].subject, /Jewel of the Silent Plain · Pitch Deck · Verification code/);
+  assert.match(inbox[0].text, /view the private pitch deck/);
+  assert.doesNotMatch(inbox[0].text, /private script/);
+});
+
+test("Personal OS: Finance roadmap, LLC tax reserve, habits, heatmap, and journal", async (t) => {
+  const { origin, mf, inbox } = await local(8796, { tiny: true });
+  t.after(() => mf.dispose());
+
+  const post = async (action, body = {}, cookie = "", expected = 200) => {
+    const res = await fetch(origin + "/admin/finance/api/" + action, {
+      method: "POST",
+      headers: {
+        Origin: origin,
+        "X-Screening": "1",
+        "Content-Type": "application/json",
+        ...(cookie ? { Cookie: cookie } : {}),
+      },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    assert.equal(res.status, expected, `${action}: ${JSON.stringify(data)}`);
+    return { data, cookie: res.headers.get("set-cookie")?.split(";")[0] || "" };
+  };
+
+  // Routes serve Admin HTML cleanly
+  for (const r of ["/admin/personal", "/admin/finance", "/admin/habits", "/admin/journal"]) {
+    const res = await fetch(origin + r);
+    assert.equal(res.status, 200, r);
+  }
+
+  // Sign in as admin
+  await post("request", { email: admin });
+  const admCode = inbox[0].text.match(/\b\d{6}\b/)[0];
+  const { cookie: owner } = await post("verify", { email: admin, code: admCode });
+
+  // Seeded overview reflects Age 30-40 roadmap & accounts
+  const { data: ov } = await post("personal-overview", { syncAlpaca: false }, owner);
+  assert.equal(ov.totals.coreNw, 4548.82);
+  assert.equal(ov.totals.combinedNw, 34548.82);
+  assert.equal(ov.roadmap.series.length, 11);
+  assert.ok(ov.roadmap.checkpoints.target.base > 300000);
+
+  // Import CSV transactions (1 LLC income + 1 LLC festival expense + 1 personal spend)
+  const today = ov.today;
+  await post(
+    "personal-tx-import",
+    {
+      rows: [
+        { day: today, amount: 4000, kind: "income", entity: "llc", category: "DP Gig", merchant: "Commercial Client" },
+        { day: today, amount: 300, kind: "expense", entity: "llc", category: "Festivals", merchant: "FilmFreeway", deductible: true },
+        { day: today, amount: 45, kind: "expense", entity: "personal", category: "Food", merchant: "Groceries" },
+      ],
+    },
+    owner,
+  );
+  const { data: ov2 } = await post("personal-overview", { syncAlpaca: false }, owner);
+  assert.equal(ov2.cashflow.ytdLlcIncome, 4000);
+  assert.equal(ov2.cashflow.ytdLlcDeductible, 300);
+  assert.equal(ov2.cashflow.ytdLlcNet, 3700);
+  assert.ok(ov2.cashflow.estQuarterlyTax > 250);
+
+  // Journal -> Habits automatic inference + search/delete
+  const { data: added } = await post(
+    "personal-journal-add",
+    {
+      day: today,
+      body: "Worked out at the gym this morning, wrote 4 screenplay pages, and finished the personal finance and habit OS.",
+    },
+    owner,
+  );
+  const { data: hab } = await post("personal-habits", { day: today }, owner);
+  assert.equal(hab.heatmap.length, 90);
+  assert.equal(hab.habits.find((h) => h.id === "hab_workout").streak, 1);
+  assert.equal(hab.habits.find((h) => h.id === "hab_writing").streak, 1);
+  assert.equal(hab.journalStreak, 1);
+
+  const { data: found } = await post("personal-journal-list", { q: "habit OS" }, owner);
+  assert.equal(found.entries.length, 1);
+  assert.equal(found.entries[0].id, added.id);
+  await post("personal-journal-delete", { id: added.id }, owner);
+
+  // SimpleFIN AES-GCM encryption, account classifier, and SSRF protection
+  const encRes = await encryptSecret("super-secret-key-at-least-32-chars!!", "https://u:p@beta-bridge.simplefin.org/simplefin");
+  const decRes = await decryptSecret("super-secret-key-at-least-32-chars!!", encRes.ciphertext, encRes.iv);
+  assert.equal(decRes, "https://u:p@beta-bridge.simplefin.org/simplefin");
+
+  assert.deepEqual(
+    classifySimpleFinAccount({ name: "Chase Sapphire Reserve", org: { name: "Chase" }, balance: "-6642.18" }),
+    { kind: "debt", balance: 6642.18 },
+  );
+  assert.deepEqual(
+    classifySimpleFinAccount({ name: "Cook Children's 403(b)", org: { name: "Fidelity" }, balance: "1450.20" }),
+    { kind: "retirement", balance: 1450.2 },
+  );
+  assert.deepEqual(
+    classifySimpleFinAccount({ name: "Total Checking", org: { name: "Chase" }, balance: "8420.50" }),
+    { kind: "cash", balance: 8420.5 },
+  );
+
+  // Reject non-simplefin.org claim URLs (SSRF guard)
+  const evilToken = btoa("https://evil.example.com/claim");
+  await post("personal-simplefin-claim", { setupToken: evilToken }, owner, 400);
 });

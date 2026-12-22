@@ -120,7 +120,7 @@ export async function submitRequest(c) {
 
   const loc = [city, region, country].filter(Boolean).join(", ");
   const lines = [
-    `${subject} — ${project}`,
+    `${subject} · ${project}`,
     "",
     `Email: ${email}`,
     name ? `Name: ${name}` : null,
@@ -197,14 +197,24 @@ export async function approveRequest(c) {
       : c.now + 14 * day;
 
   const normalizedProj = reqRow.project.toLowerCase().trim();
-  const scriptSlug = b.script || PROJECT_TO_SCRIPT[normalizedProj] || "";
+  const baseScriptSlug = b.script || PROJECT_TO_SCRIPT[normalizedProj] || "";
+  const wantsDeck =
+    !b.script &&
+    /deck/i.test((reqRow.subject || "") + " " + (reqRow.notes || ""));
+  const deckMap = {
+    "jewel-of-the-silent-plain": "jewel-pitch-deck",
+    "whispers-of-heavenly-death": "whispers-pitch-deck",
+  };
+  const scriptSlug = wantsDeck
+    ? deckMap[baseScriptSlug] || (baseScriptSlug ? baseScriptSlug + "-pitch-deck" : "")
+    : baseScriptSlug;
   let url = "";
 
   if (b.kind === "film" || (!scriptSlug && normalizedProj.includes("unsaying"))) {
     const inv = { id: id(), film: "an-unsaying" };
     await run(
       c,
-      "INSERT INTO invites VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      "INSERT INTO invites (id,film,email,first,last,label,category,notes,created,expires,revoked,max_views,alerts) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
       inv.id,
       "an-unsaying",
       reqRow.email,

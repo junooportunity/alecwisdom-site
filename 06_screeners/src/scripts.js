@@ -147,6 +147,7 @@ export async function scriptState(c) {
     verified: false,
     title: c.script.title,
     subtitle: c.script.subtitle,
+    hasPdf: !!c.script.r2_key,
     hasPassword: !!c.script.password_hash,
     returnHref: scriptReturnHref(c.script.slug),
     prefill: inv?.email
@@ -155,9 +156,18 @@ export async function scriptState(c) {
   });
 }
 
+function unavailableMessage(script) {
+  const isDeck =
+    /deck/i.test(script.subtitle || "") || script.slug.endsWith("-pitch-deck");
+  return isDeck
+    ? "This pitch deck has not been uploaded yet."
+    : "This screenplay has not been uploaded yet.";
+}
+
 export async function scriptUnlock(c) {
   const b = c.body || {};
   await rate(c, "sPassIP", c.ip, 20, 900000);
+  check(c.script.r2_key, 404, unavailableMessage(c.script));
   check(c.script.password_hash, 403, "Password access is not enabled for this document.");
   const email = emailOf(b.email);
   const first = str(b.first, 70);
@@ -224,6 +234,7 @@ function randomCode() {
 }
 
 export async function scriptAuth(c, verify) {
+  check(c.script.r2_key, 404, unavailableMessage(c.script));
   const b = c.body || {};
   const email = emailOf(b.email);
   const first = str(b.first, 70);
@@ -251,16 +262,31 @@ export async function scriptAuth(c, verify) {
       c.now - 60000,
     );
     if (row && allowed) {
+      const isDeck =
+        /deck/i.test(c.script.subtitle || "") ||
+        c.script.slug.endsWith("-pitch-deck");
+      const docLabel = isDeck ? "Pitch Deck" : c.script.subtitle || "Feature Screenplay";
+      const subject =
+        c.script.title +
+        (isDeck ? " · Pitch Deck" : "") +
+        " · Verification code";
+      const actionLine = isDeck
+        ? "Enter this single-use code within 10 minutes to view the private pitch deck. Never share this code."
+        : "Enter this single-use code within 10 minutes to read the private screenplay. Never share this code.";
       background(
         c,
         send(
           c,
           email,
-          c.script.title + " · Verification code",
+          subject,
           c.script.title +
+            " · " +
+            docLabel +
             "\n\n" +
             code +
-            "\n\nEnter this single-use code within 10 minutes to read the private script. Never share this code.\n\nAlec Wisdom",
+            "\n\n" +
+            actionLine +
+            "\n\nAlec Wisdom",
           id(),
         ),
       );
@@ -474,10 +500,18 @@ export async function adminScripts(c, action) {
   const b = c.body || {};
 
   if (action === "script-list") {
-    const rows = await all(c, "SELECT * FROM scripts ORDER BY title ASC, subtitle ASC");
+    const [rows, readerCounts, inviteCounts] = await Promise.all([
+      all(c, "SELECT * FROM scripts ORDER BY title ASC, subtitle ASC"),
+      all(c, "SELECT script, COUNT(*) AS n FROM script_readers GROUP BY script"),
+      all(c, "SELECT script, COUNT(*) AS n FROM script_invites WHERE revoked IS NULL GROUP BY script"),
+    ]);
+    const rMap = new Map(readerCounts.map((r) => [r.script, r.n || 0]));
+    const iMap = new Map(inviteCounts.map((r) => [r.script, r.n || 0]));
     const scripts = rows.map(({ password_hash, ...rest }) => ({
       ...rest,
       hasPassword: !!password_hash,
+      readerCount: rMap.get(rest.slug) || 0,
+      inviteCount: iMap.get(rest.slug) || 0,
     }));
     return json({ scripts });
   }

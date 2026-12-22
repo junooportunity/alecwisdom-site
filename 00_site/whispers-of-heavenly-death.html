@@ -1,6 +1,7 @@
 <!doctype html>
 <html class="feature-fixed" lang="en">
 <head>
+  <script src="/theme.js?v=14"></script>
   <style id="feature-first-paint-lock">
     html.feature-fixed,
     html.feature-fixed body {
@@ -132,8 +133,6 @@
   </style>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#080808">
-  <meta name="color-scheme" content="dark">
   <title>Whispers of Heavenly Death</title>
   <meta name="description" content="Whispers of Heavenly Death, a feature screenplay written by Alec Wisdom. After his young son dies in a quiet East Texas town, a grieving mechanic’s search for answers uncovers a dark web of silence surrounding the boy’s church and therapist.">
   <meta name="robots" content="noindex, nofollow">
@@ -143,15 +142,18 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/01_images/icons/icon-16x16.png?v=3">
   <link rel="apple-touch-icon" sizes="180x180" href="/01_images/icons/apple-icon.png?v=3">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="https://alecwisdom.com/whispers-of-heavenly-death">
+  <meta property="og:site_name" content="Alec Wisdom">
   <meta property="og:title" content="Whispers of Heavenly Death">
   <meta property="og:description" content="Whispers of Heavenly Death, a feature screenplay written by Alec Wisdom. After his young son dies in a quiet East Texas town, a grieving mechanic’s search for answers uncovers a dark web of silence surrounding the boy’s church and therapist.">
-  <meta property="og:image" content="https://alecwisdom.com/01_images/OG/whispers-of-heavenly-death.jpg?v=1">
+  <meta property="og:image" content="https://alecwisdom.com/01_images/OG/whispers-of-heavenly-death.jpg?v=4">
   <meta property="og:image:type" content="image/jpeg">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
+  <meta property="og:image:width" content="1000">
+  <meta property="og:image:height" content="1415">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Whispers of Heavenly Death">
-  <meta name="twitter:image" content="https://alecwisdom.com/01_images/OG/whispers-of-heavenly-death.jpg?v=1">
+  <meta name="twitter:description" content="Whispers of Heavenly Death, a feature screenplay written by Alec Wisdom. After his young son dies in a quiet East Texas town, a grieving mechanic’s search for answers uncovers a dark web of silence surrounding the boy’s church and therapist.">
+  <meta name="twitter:image" content="https://alecwisdom.com/01_images/OG/whispers-of-heavenly-death.jpg?v=4">
   <style>
 
     :root {
@@ -228,7 +230,7 @@
       pointer-events: auto;
       border-radius: 28px;
       isolation: isolate;
-      box-shadow: 0px 6px var(--lg-outer-shadow-blur) rgba(0, 0, 0, 0.25);
+      box-shadow: none;
       transition: transform 0.6s ease, opacity 0.6s ease, width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
@@ -257,18 +259,7 @@
       isolation: isolate;
     }
 
-    .nav:hover,
-    .nav:has(a:hover) {
-      box-shadow: 0px 8px calc(var(--lg-outer-shadow-blur) + 2px) rgba(0, 0, 0, 0.35);
-    }
-
-    .nav:hover::before,
-    .nav:has(a:hover)::before {
-      background-color: rgba(var(--lg-tint-color), calc(var(--lg-tint-opacity) + 0.04));
-      box-shadow: inset 0 0 calc(var(--lg-shadow-blur) + 2px) var(--lg-shadow-spread) var(--lg-shadow-color);
-    }
-
-    .nav.hidden {
+.nav.hidden {
       transform: translateX(-50%) translateY(-150%);
       opacity: 0;
       pointer-events: none;
@@ -1090,14 +1081,14 @@
           const frameH = (navW - 16) * (3670 / 2500) + 14;
           const innerH = frameH + 119;
           frameTop = (vh - innerH) / 2 + 63;
-          top = Math.max(12, Math.round(frameTop - navH - 14));
+          top = Math.max(48, Math.round(frameTop - navH - 14));
           nav.style.removeProperty("width");
         } else {
           const imgW = Math.min(0.72 * vw, 430);
           const frameH = imgW * (3670 / 2500) + 22;
           const innerH = frameH + 77.5;
           frameTop = (vh - innerH) / 2;
-          top = Math.max(12, Math.round(frameTop - navH - 24));
+          top = Math.max(64, Math.round(frameTop - navH - 24));
           nav.style.width = Math.round(imgW + 22) + "px";
         }
         root.style.setProperty("--portrait-frame-top", frameTop + "px");
@@ -1400,6 +1391,7 @@
       window.hideFeatureClosing = () => { document.documentElement.classList.remove("closing-pending"); end(); };
     })();
   </script>
+  <script src="/optical-plate.js?v=4" defer></script>
   <script src="/site.js" defer></script>
 </body>
 </html>

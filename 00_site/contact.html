@@ -1,9 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script src="/theme.js?v=14"></script>
   <meta charset="UTF-8">
-  <meta name="theme-color" content="#080808">
-  <meta name="color-scheme" content="dark">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Contact</title>
   <meta name="description" content="Contact Alec Wisdom. Available for representation inquiries.">
@@ -14,15 +13,17 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/01_images/icons/apple-icon.png?v=3">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://alecwisdom.com/contact">
+  <meta property="og:site_name" content="Alec Wisdom">
   <meta property="og:title" content="Contact">
   <meta property="og:description" content="Available for representation inquiries.">
-  <meta property="og:image" content="https://alecwisdom.com/01_images/OG/contact.jpg?v=1">
+  <meta property="og:image" content="https://alecwisdom.com/01_images/OG/contact.jpg?v=4">
   <meta property="og:image:type" content="image/jpeg">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
+  <meta property="og:image:width" content="800">
+  <meta property="og:image:height" content="1174">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Contact">
-  <meta name="twitter:image" content="https://alecwisdom.com/01_images/OG/contact.jpg?v=1">
+  <meta name="twitter:description" content="Available for representation inquiries.">
+  <meta name="twitter:image" content="https://alecwisdom.com/01_images/OG/contact.jpg?v=4">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     :root {
@@ -74,7 +75,7 @@
       width: calc(min(72vw, 430px) + 22px);
       border-radius: 28px;
       isolation: isolate;
-      box-shadow: 0 6px var(--lg-outer-shadow-blur) rgba(0, 0, 0, 0.25);
+      box-shadow: none;
       visibility: hidden;
     }
     .nav.placed { visibility: visible; }
@@ -340,8 +341,10 @@
         if (!nav || !frame) return;
         var rect = frame.getBoundingClientRect();
         var pad = window.innerWidth < 901 ? 14 : 24;
-        var top = Math.max(12, Math.round(rect.top - nav.offsetHeight - pad));
+        var minTop = window.innerWidth < 901 ? 48 : 64;
+        var top = Math.max(minTop, Math.round(rect.top - nav.offsetHeight - pad));
         nav.style.top = top + "px";
+        document.documentElement.style.setProperty("--nav-top", top + "px");
         nav.classList.add("placed");
       }
       function sizeViewport() {
@@ -358,6 +361,7 @@
       if (img && !img.complete) img.addEventListener("load", sizeViewport);
     })();
   </script>
+  <script src="/optical-plate.js?v=4" defer></script>
   <script src="/site.js" defer></script>
 </body>
 </html>

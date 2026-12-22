@@ -1,0 +1,12 @@
+CREATE INDEX IF NOT EXISTS idx_site_video_created ON site_video(created DESC);
+CREATE INDEX IF NOT EXISTS idx_site_visits_updated ON site_visits(updated);
+CREATE INDEX IF NOT EXISTS idx_sessions_invite ON sessions(invite);
+CREATE INDEX IF NOT EXISTS idx_events_play_at ON events(play, at DESC);
+CREATE INDEX IF NOT EXISTS idx_viewers_film_id ON viewers(film, id);
+CREATE INDEX IF NOT EXISTS idx_invites_film_id ON invites(film, id);
+CREATE INDEX IF NOT EXISTS idx_codes_created ON codes(created);
+CREATE INDEX IF NOT EXISTS idx_limits_expires ON limits(expires);
+CREATE INDEX IF NOT EXISTS idx_notices_at ON notices(at);
+CREATE INDEX IF NOT EXISTS idx_script_invites_script_created ON script_invites(script, created DESC);
+CREATE INDEX IF NOT EXISTS idx_script_readers_script_accessed ON script_readers(script, accessed DESC);
+CREATE INDEX IF NOT EXISTS idx_script_reads_updated ON script_reads(updated);

@@ -7,12 +7,12 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="robots" content="noindex,nofollow,noarchive" />
-    <meta name="theme-color" content="#080808" />
-    <meta name="color-scheme" content="dark" />
     <title>@@TITLE@@</title>
     <link rel="icon" type="image/x-icon" href="/01_images/icons/icon.ico?v=3" />
-    <link rel="stylesheet" href="@@BASE@@/style.css?v=11" />
-    <script type="module" src="@@BASE@@/script-reader.js?v=7"></script>
+    @@OG@@
+    <script src="@@BASE@@/theme.js?v=10"></script>
+    <link rel="stylesheet" href="@@BASE@@/style.css?v=64" />
+    <script type="module" src="@@BASE@@/script-reader.js?v=11"></script>
   </head>
   <body>
     <svg
@@ -133,6 +133,12 @@
           <div class="row" id="altAccess" hidden>
             <button type="button" id="modeSwitch">Use email code</button>
           </div>
+          <div id="unavailableBox" class="unavailable-box" hidden>
+            <p id="unavailableText" class="unavailable-text"></p>
+            <a id="unavailableReturn" class="primary glass-pill" href="@@RETURN@@">
+              <span>Return</span>
+            </a>
+          </div>
           <p class="error" role="alert" id="notice"></p>
           <aside id="sample" hidden></aside>
         </form>
@@ -141,16 +147,22 @@
 
     <main id="scriptRoom" hidden>
       <header class="script-topbar">
-        <span class="room-title" id="scriptRoomTitle">@@TITLE@@</span>
+        <a class="room-title script-back-link" id="scriptRoomTitle" href="@@RETURN@@">← @@TITLE@@</a>
         <nav class="nav script-nav" aria-label="Script controls">
+          <button type="button" id="firstPage" disabled>Title</button>
           <button type="button" id="prevPage">Prev</button>
-          <span id="pageIndicator" class="script-page-indicator">1 / —</span>
+          <span class="script-page-slot">
+            <button type="button" id="pageIndicator" class="script-page-indicator" title="Jump to page">1 / —</button>
+            <input id="pageJump" class="script-page-jump" type="text" inputmode="numeric" pattern="[0-9]*" aria-label="Jump to page" hidden />
+          </span>
           <button type="button" id="nextPage">Next</button>
+          <button type="button" id="zoomToggle" class="script-zoom-btn" aria-pressed="false">Zoom</button>
           <button type="button" id="leaveScript">Sign out</button>
         </nav>
       </header>
       <div class="script-stage">
         <div class="script-sheet-wrap">
+          <div id="scriptPlaceholder" class="script-placeholder" aria-hidden="true"></div>
           <canvas id="scriptCanvas" aria-label="Screenplay page"></canvas>
           <p id="scriptStatus" class="script-status" role="status"></p>
         </div>

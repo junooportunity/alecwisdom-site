@@ -1,31 +1,195 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="robots" content="noindex">
-    <title>Alec Wisdom</title>
-    <style>
-        html, body {
-            margin: 0; padding: 0; height: 100%;
-            background: #0a0a0a; color: #777;
-            font-family: 'Times New Roman', Times, serif;
-            display: flex; align-items: center; justify-content: center;
-        }
-        .wrap { text-align: center; }
-        p { font-style: italic; font-size: 0.95rem; letter-spacing: 0.05em; margin: 0 0 1.4rem 0; }
-        a {
-            color: #999; text-decoration: none; font-size: 0.85rem;
-            letter-spacing: 0.14em; text-transform: uppercase;
-            border-bottom: 1px solid #333; padding-bottom: 2px;
-        }
-        a:hover { color: #ccc; border-color: #666; }
-    </style>
+  <script src="/theme.js?v=14"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Not Found | Alec Wisdom</title>
+  <link rel="icon" type="image/x-icon" href="/01_images/icons/icon.ico?v=3">
+  <link rel="icon" type="image/png" sizes="32x32" href="/01_images/icons/icon-32x32.png?v=3">
+  <link rel="icon" type="image/png" sizes="16x16" href="/01_images/icons/icon-16x16.png?v=3">
+  <link rel="apple-touch-icon" sizes="180x180" href="/01_images/icons/apple-icon.png?v=3">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg: #080808;
+      --ink: #cccccc;
+      --muted: #8a8a8a;
+      --subtle: #666666;
+      --lg-shadow-blur: 10px;
+      --lg-shadow-spread: -6px;
+      --lg-shadow-color: rgba(255, 255, 255, 0.4);
+      --lg-tint-color: 255, 255, 255;
+      --lg-tint-opacity: 0.04;
+      --lg-frost-blur: 2px;
+      --lg-outer-shadow-blur: 24px;
+      --lg-border-color: rgba(255, 255, 255, 0.25);
+      --lg-border-width: 0.5px;
+    }
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Times New Roman", Times, serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    .glass-filter-svg { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+
+    .nav {
+      position: fixed;
+      top: max(68px, calc(50dvh - 436px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      display: grid;
+      grid-template-columns: 0.90fr auto 1.10fr;
+      align-items: center;
+      justify-items: center;
+      padding: 6px 0;
+      width: min(452px, calc(100vw - 44px));
+      border-radius: 28px;
+      isolation: isolate;
+      box-shadow: none;
+    }
+    .nav::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      border-radius: 28px;
+      box-shadow: inset 0 0 var(--lg-shadow-blur) var(--lg-shadow-spread) var(--lg-shadow-color);
+      background-color: rgba(var(--lg-tint-color), var(--lg-tint-opacity));
+      border: var(--lg-border-width) solid var(--lg-border-color);
+      pointer-events: none;
+    }
+    .nav::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: 28px;
+      backdrop-filter: blur(var(--lg-frost-blur));
+      -webkit-backdrop-filter: blur(var(--lg-frost-blur));
+      filter: url(#glass-distortion);
+      -webkit-filter: url("#glass-distortion");
+      isolation: isolate;
+    }
+    .nav a {
+      position: relative;
+      z-index: 1;
+      font-size: 13px;
+      line-height: 1;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--ink);
+      padding: 11px 14px;
+      white-space: nowrap;
+      transition: color 0.2s ease;
+    }
+    .nav a:hover { color: #ffffff; }
+
+    main {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 96px 24px 64px;
+      gap: 20px;
+    }
+    .emblem {
+      display: block;
+      width: min(170px, 44vw);
+      height: auto;
+      opacity: 0.86;
+      margin-bottom: 6px;
+    }
+    .code {
+      font-size: 0.68rem;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--subtle);
+    }
+    h1 {
+      font-size: clamp(1.15rem, 2.2vw, 1.55rem);
+      font-weight: 400;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+    .note {
+      font-size: 0.92rem;
+      font-style: italic;
+      color: var(--muted);
+      max-width: 340px;
+      line-height: 1.6;
+    }
+    .home-pill {
+      margin-top: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 7px 20px;
+      border-radius: 50px;
+      border: 0.5px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.04);
+      box-shadow: inset 0 0 10px -6px rgba(255, 255, 255, 0.4), 0 4px 16px rgba(0, 0, 0, 0.35);
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--ink);
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+    .home-pill:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.42);
+      color: #ffffff;
+    }
+
+    @media (max-width: 900px) {
+      .nav {
+        top: max(56px, calc(env(safe-area-inset-top, 0px) + 56px));
+        width: min(354px, calc(100vw - 88px));
+      }
+      .nav a {
+        font-size: 12px;
+        padding: 7px 6px;
+      }
+    }
+    @media (hover: none), (pointer: coarse) {
+      .nav::after { filter: none !important; -webkit-filter: none !important; }
+    }
+  </style>
 </head>
 <body>
-    <div class="wrap">
-        <p>There is nothing here.</p>
-        <a href="/">Alec Wisdom</a>
-    </div>
+  <svg class="glass-filter-svg" xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true">
+    <defs>
+      <filter id="glass-distortion" x="0%" y="0%" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.008 0.008" numOctaves="2" seed="92" result="noise" />
+        <feGaussianBlur in="noise" stdDeviation="2" result="blurred" />
+        <feDisplacementMap in="SourceGraphic" in2="blurred" scale="77" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
+
+  <nav class="nav" aria-label="Main navigation">
+    <a href="/bio">Bio</a>
+    <a href="/fiction">Fiction</a>
+    <a href="/non-fiction">Non-Fiction</a>
+  </nav>
+
+  <main>
+    <img class="emblem" src="/01_images/Logos/monos-logo-transparent.png" alt="Monos Pros Monon" width="519" height="252">
+    <p class="code">404</p>
+    <h1>Page Not Found</h1>
+    <p class="note">The page you are looking for is not here.</p>
+    <a class="home-pill" href="/">Return Home</a>
+  </main>
+  <script src="/optical-plate.js?v=4" defer></script>
 </body>
 </html>

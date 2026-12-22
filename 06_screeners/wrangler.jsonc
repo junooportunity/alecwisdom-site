@@ -44,10 +44,17 @@
       "database_id": "2f771d58-3459-486f-b7ed-4ac84787d3c6",
     },
   ],
+  "kv_namespaces": [
+    {
+      "binding": "TRIAL_EMAILS",
+      "id": "568b3a7fd7b34ad0bce3f52f49e63837",
+    },
+  ],
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "wisdom-private-film" }],
-  "triggers": { "crons": ["23 8 * * *"] },
+  "triggers": { "crons": ["23 */2 * * *"] },
   "vars": {
     "ORIGIN": "https://alecwisdom.com",
+    "MPM_ORIGIN": "https://monosprosmonon.com",
     "ADMIN_EMAIL": "alecwisdom@gmail.com",
     "FROM": "Alec Wisdom <screenings@monosprosmonon.com>",
     "RETENTION_DAYS": "180",
