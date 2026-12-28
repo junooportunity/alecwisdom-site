@@ -5319,66 +5319,81 @@ html.film-fixed body main #stills .stills-tick[aria-current="true"]::before {
     }
   });
 
-  // Trackpad / horizontal wheel swipe on desktop web
+  // Trackpad / horizontal wheel swipe on desktop web (60Hz & 120Hz ProMotion safe)
+  let wheelAcc = 0;
+  let wheelLocked = false;
+  let wheelDir = 0;
   let lastWheelFire = 0;
-  let lastWheelTs = 0;
-  let lastWheelDir = 0;
-  let prevAbsX = 0;
-  let accWheelX = 0;
-  let inMomentumTail = false;
-  window.addEventListener("wheel", (e) => {
+  let minTailAbs = Infinity;
+  let wheelEndTimer = 0;
+  let wheelIdleTimer = 0;
+
+  function onStillsWheel(e) {
     if (!section.classList.contains("scene-on")) return;
     if (document.querySelector(".film-modal.active, .video-modal.active, .pitch-deck-popup.active")) return;
-    const absX = Math.abs(e.deltaX);
-    const absY = Math.abs(e.deltaY);
-    if (absX <= absY * 1.15 || absX < 1) return;
+    const rawX = e.deltaMode === 1 ? e.deltaX * 16 : e.deltaX;
+    const rawY = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+    const absX = Math.abs(rawX);
+    const absY = Math.abs(rawY);
+    if (absX <= absY || absX < 0.5) return;
+
+    // Intercept before scene-viewer vertical scroll and block macOS browser back/forward swipe
     e.preventDefault();
+    e.stopImmediatePropagation();
 
     const now = Date.now();
-    const dir = e.deltaX > 0 ? 1 : -1;
-    const paused = (now - lastWheelTs) > 150;
-    lastWheelTs = now;
+    const dir = rawX > 0 ? 1 : -1;
 
-    if (paused || dir !== lastWheelDir) {
-      accWheelX = 0;
-      prevAbsX = 0;
-      inMomentumTail = false;
-      lastWheelDir = dir;
-    }
+    clearTimeout(wheelIdleTimer);
+    wheelIdleTimer = setTimeout(() => {
+      wheelAcc = 0;
+    }, 160);
 
-    // Reject decaying macOS trackpad inertia after a swipe fires until a new stroke rises or pauses
-    if (inMomentumTail) {
-      if (now - lastWheelFire > 360 && absX >= 14 && absX > prevAbsX + 4) {
-        inMomentumTail = false;
+    if (wheelLocked) {
+      clearTimeout(wheelEndTimer);
+      wheelEndTimer = setTimeout(() => {
+        wheelLocked = false;
+        wheelAcc = 0;
+        minTailAbs = Infinity;
+      }, 120);
+
+      // Unlock immediately on intentional direction reversal after brief debounce
+      if (dir !== wheelDir && now - lastWheelFire > 180) {
+        wheelLocked = false;
+        wheelAcc = 0;
+        minTailAbs = Infinity;
+      } else if (now - lastWheelFire > 300 && absX >= 8 && absX > minTailAbs + 5) {
+        // Fresh second finger stroke rising clearly above the decaying inertia tail
+        wheelLocked = false;
+        wheelAcc = 0;
+        minTailAbs = Infinity;
       } else {
-        prevAbsX = absX;
+        if (absX < minTailAbs) minTailAbs = absX;
         return;
       }
     }
 
-    if (now - lastWheelFire < 360) {
-      prevAbsX = absX;
-      return;
+    if (dir !== wheelDir) {
+      wheelAcc = 0;
+      wheelDir = dir;
     }
 
-    if (absX >= 18) {
+    wheelAcc += rawX;
+    if (Math.abs(wheelAcc) >= 28) {
       lastWheelFire = now;
-      accWheelX = 0;
-      inMomentumTail = true;
-      prevAbsX = absX;
-      go(idx + dir, false);
-      return;
-    }
-
-    if (absX >= prevAbsX) accWheelX += e.deltaX;
-    prevAbsX = absX;
-    if (Math.abs(accWheelX) >= 44) {
-      lastWheelFire = now;
-      accWheelX = 0;
-      inMomentumTail = true;
+      wheelAcc = 0;
+      wheelLocked = true;
+      minTailAbs = absX;
+      clearTimeout(wheelEndTimer);
+      wheelEndTimer = setTimeout(() => {
+        wheelLocked = false;
+        wheelAcc = 0;
+        minTailAbs = Infinity;
+      }, 120);
       go(idx + dir, false);
     }
-  }, { passive: false });
+  }
+  window.addEventListener("wheel", onStillsWheel, { passive: false, capture: true });
 
   // Mouse / pen drag swipe on desktop web
   let dragStartX = 0, dragStartY = 0, dragging = false;
@@ -5393,7 +5408,7 @@ html.film-fixed body main #stills .stills-tick[aria-current="true"]::before {
     dragging = false;
     const dx = e.clientX - dragStartX;
     const dy = e.clientY - dragStartY;
-    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+    if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy) * 1.15) {
       suppressHitClick = true;
       setTimeout(() => { suppressHitClick = false; }, 100);
       go(dx < 0 ? idx + 1 : idx - 1, false);
