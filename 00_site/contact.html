@@ -331,6 +331,99 @@
     .contact-lead { margin-top: 9px; }
     .contact-location { margin-top: 5px; }
 
+    /* Sacred-geometry down arrow cue (replaces Bio pill under Fort Worth, Texas; matches / scroll-cue) */
+    .scroll-cue {
+      position: relative;
+      appearance: none;
+      background: transparent;
+      border: 0;
+      margin: 12px auto 0 auto;
+      padding: 6px 14px;
+      color: rgba(255, 255, 255, 0.8);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+    .scroll-cue svg {
+      width: 40px;
+      height: 28px;
+      overflow: visible;
+      display: block;
+    }
+    .scroll-cue path {
+      fill: none;
+      stroke: currentColor;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+      stroke-dasharray: 1;
+      stroke-dashoffset: 0;
+      opacity: var(--s, 0.55);
+      transition: opacity 0.3s ease;
+    }
+    .scroll-cue .cue-origin { stroke-width: 0.55; --s: 0.32; --d: 0.04s; --t: 0.72s; }
+    .scroll-cue .cue-axis { stroke-width: 0.6; --s: 0.42; --d: 0.12s; --t: 0.82s; }
+    .scroll-cue .cue-arc { stroke-width: 0.5; --s: 0.24; --d: 0.24s; --t: 0.88s; }
+    .scroll-cue .cue-tick { stroke-width: 0.55; --s: 0.30; --d: 0.32s; --t: 0.65s; }
+    .scroll-cue .cue-arm { stroke-width: 0.85; --s: 0.68; --d: 0.36s; --t: 0.76s; }
+    .scroll-cue .cue-reg { stroke-width: 0.55; --s: 0.42; --d: 0.68s; --t: 0.52s; }
+    .scroll-cue.cue-draw path {
+      animation: cueSchematicDraw var(--t, 0.85s) cubic-bezier(0.22, 0.61, 0.36, 1) var(--d, 0s) both;
+    }
+    .scroll-cue.cue-draw .cue-origin {
+      animation:
+        cueSchematicDraw var(--t) cubic-bezier(0.22, 0.61, 0.36, 1) var(--d) both,
+        cueWaveOrigin 4.8s ease-in-out 1.4s infinite;
+    }
+    .scroll-cue.cue-draw .cue-arc {
+      animation:
+        cueSchematicDraw var(--t) cubic-bezier(0.22, 0.61, 0.36, 1) var(--d) both,
+        cueWaveArc 4.8s ease-in-out 1.75s infinite;
+    }
+    .scroll-cue.cue-draw .cue-reg {
+      animation:
+        cueSchematicDraw var(--t) cubic-bezier(0.22, 0.61, 0.36, 1) var(--d) both,
+        cueWaveTip 4.8s ease-in-out 2.1s infinite;
+    }
+    .scroll-cue:hover {
+      transform: translateY(2px);
+    }
+    .scroll-cue:hover path {
+      opacity: min(1, calc(var(--s, 0.55) * 1.55));
+    }
+    .scroll-cue:not(.cue-draw) path {
+      stroke-dashoffset: 1;
+      opacity: 0;
+    }
+    @keyframes cueSchematicDraw {
+      0% { stroke-dashoffset: 1; opacity: 0; }
+      14% { opacity: var(--s, 0.55); }
+      100% { stroke-dashoffset: 0; opacity: var(--s, 0.55); }
+    }
+    @keyframes cueWaveOrigin {
+      0%, 100% { opacity: 0.32; }
+      22% { opacity: 0.56; }
+      48% { opacity: 0.32; }
+    }
+    @keyframes cueWaveArc {
+      0%, 100% { opacity: 0.24; }
+      22% { opacity: 0.46; }
+      48% { opacity: 0.24; }
+    }
+    @keyframes cueWaveTip {
+      0%, 100% { opacity: 0.42; }
+      22% { opacity: 0.74; }
+      48% { opacity: 0.42; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .scroll-cue.cue-draw path,
+      .scroll-cue.cue-draw .cue-origin,
+      .scroll-cue.cue-draw .cue-arc,
+      .scroll-cue.cue-draw .cue-reg { animation: none; stroke-dashoffset: 0; opacity: var(--s, 0.55); }
+    }
+
     /* Matching liquid-glass pill (inherits theme.js light + dark treatment via .hero-contact-pill) */
     .hero-contact-pill {
       appearance: none;
@@ -695,6 +788,14 @@
         margin-top: 13px;
         padding: 4px 18px;
       }
+      .scroll-cue {
+        margin-top: 10px;
+        padding: 4px 12px;
+      }
+      .scroll-cue svg {
+        width: 34px;
+        height: 24px;
+      }
       .section-label {
         height: 21px;
         line-height: 1.5;
@@ -788,7 +889,19 @@
         </div>
         <p class="contact-lead">Available for representation inquiries</p>
         <p class="contact-location">Fort Worth, Texas</p>
-        <button type="button" class="hero-contact-pill" id="contactBioPill" aria-expanded="false" aria-controls="contactBioScene"><span>Bio</span></button>
+        <button type="button" class="scroll-cue cue-draw" id="contactBioPill" aria-label="Scroll to biography" aria-expanded="false" aria-controls="contactBioScene">
+          <svg viewBox="0 0 40 28" aria-hidden="true">
+            <path class="cue-origin" pathLength="1" d="M17.5 3.5 H22.5 M20 1 V6"/>
+            <path class="cue-origin" pathLength="1" d="M20 1.5 A2 2 0 1 0 20 5.5 A2 2 0 1 0 20 1.5"/>
+            <path class="cue-axis" pathLength="1" d="M20 5.5 V22.5"/>
+            <path class="cue-arc" pathLength="1" d="M20 17.5 A14 14 0 0 1 9.5 12.8"/>
+            <path class="cue-arc" pathLength="1" d="M20 17.5 A14 14 0 0 0 30.5 12.8"/>
+            <path class="cue-tick" pathLength="1" d="M9.5 15.5 H12.5 M27.5 15.5 H30.5"/>
+            <path class="cue-arm" pathLength="1" d="M12.5 15.5 L20 22.5"/>
+            <path class="cue-arm" pathLength="1" d="M27.5 15.5 L20 22.5"/>
+            <path class="cue-reg" pathLength="1" d="M18.8 25.5 H21.2 M20 24.3 V26.7"/>
+          </svg>
+        </button>
         <span class="contact-copy-tip" id="copyEmailTip" role="status" aria-live="polite">Copied</span>
       </div>
     </div>
@@ -909,6 +1022,11 @@
         setTimeout(function () {
           if (activeIdx !== nextIdx) return;
           if (nextIdx === 1) bioScene.scrollTop = 0;
+          if (nextIdx === 0 && bioPill) {
+            bioPill.classList.remove("cue-draw");
+            void bioPill.offsetWidth;
+            bioPill.classList.add("cue-draw");
+          }
           inEl.classList.add("scene-on");
           inEl.animate([{ translate: "0 " + (dir * 8) + "px" }, { translate: "0 0" }], { duration: 480, easing: "cubic-bezier(.2,.7,.2,1)" });
         }, OUT);
