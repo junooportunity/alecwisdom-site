@@ -3163,10 +3163,10 @@ html.mpm-intro-active body{position:fixed!important;inset:0!important;width:100%
                 <div class="bio-content">
                     <div class="section-label" id="bioToggle" style="margin: 0 auto 24px auto;">Bio</div>
                     <div class="bio-extended fade-in">
-                        <p>I participate in storytelling as a listener. I was born and raised in Texas and the way I see and tell stories is seeded by its people and paradoxes. I am drawn to others giving shape to their lives through what they voice and what they leave unspoken.</p>
-                        <p>After surviving two near-death experiences while commuting to work on <em>Yellowstone: 1883</em>, I knew I needed to direct, which meant I needed to write. With two more close calls over the next two years, death stopped feeling distant and became intimate, natural and inseparable from waking life. The stories I wrote took root and grew their own limbs. They bear the marks of the state that raised me and hold a mirror to those who inhabit it.</p>
-                        <p>In 2026, I founded <a class="bio-inline-link" href="https://monosprosmonon.com" target="_blank" rel="noopener noreferrer">Monos Pros Monon</a>, developing a slate of long-form narratives alongside color grading and optical tools for filmmakers. My new film, <em>An Unsaying</em>, stars Gail Cronauer and Malcolm Stephenson and was produced under the SAG-AFTRA Short Project Agreement.</p>
-                        <p>My work explores the nature of relationality and being through human compulsion. I am guided by the intrinsic, the unseen and the ineffable.</p>
+                        <p>I participate in storytelling as a listener. I was born and raised in Texas and the way I see and tell stories is seeded by its people and paradoxes. I am drawn to others giving shape to their lives through what they voice and what they leave&nbsp;unspoken.</p>
+                        <p>After surviving two near-death experiences while commuting to work on <em>Yellowstone: 1883</em>, I knew I needed to direct, which meant I needed to write. With two more close calls over the next two years, death stopped feeling distant and became intimate, natural and inseparable from waking life. The stories I wrote took root and grew their own limbs. They bear the marks of the state that raised me and hold a mirror to those who&nbsp;inhabit&nbsp;it.</p>
+                        <p>In 2026, I founded <a class="bio-inline-link" href="https://monosprosmonon.com" target="_blank" rel="noopener noreferrer">Monos Pros Monon</a>, developing a slate of long-form narratives alongside color grading and optical tools for filmmakers. My new film, <em>An Unsaying</em>, stars Gail Cronauer and Malcolm Stephenson and was produced under the SAG-AFTRA Short&nbsp;Project&nbsp;Agreement.</p>
+                        <p>My work explores the nature of relationality and being through human compulsion. I am guided by the intrinsic, the unseen&nbsp;and&nbsp;the&nbsp;ineffable.</p>
                     </div>
                 </div>
             </div>
@@ -4692,7 +4692,7 @@ html.mpm-intro-active body{position:fixed!important;inset:0!important;width:100%
       letter-spacing: 0; margin: 0 auto !important; padding: 0 !important;
       text-align: left;
     }
-    .bio-content .bio-extended p { text-wrap: wrap; margin: 0 0 1.3em !important; }
+    .bio-content .bio-extended p { text-wrap: pretty; margin: 0 0 1.3em !important; }
     .bio-content .bio-extended p:last-child { margin-bottom: 0 !important; }
     .mscene {
       --poster-width: min(340px, calc(100vw - 80px), calc((var(--viewer-height, 100dvh) - var(--content-top) - 48px) * 0.7071));
@@ -4790,7 +4790,7 @@ if(skipIntro){end();if(window.__awRestoreMonosClosing){matchFooterLogo();layer.c
 </script>
 
 <style>
-#swipe-study{position:fixed;inset:0;z-index:9998;pointer-events:none;overflow:hidden;color:rgba(255,255,255,.25);opacity:0;contain:strict}
+#swipe-study{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden;color:rgba(255,255,255,.25);opacity:0;contain:strict}
 #swipe-study svg{position:absolute;overflow:visible;fill:none;stroke:currentColor;stroke-width:1;vector-effect:non-scaling-stroke}
 #swipe-study .edge{top:20%;height:60%;width:24px}#swipe-study .edge.left{left:22px}#swipe-study .edge.right{right:22px;transform:scaleX(-1)}
 #swipe-study .study{width:150px;height:150px;left:48px;top:40px}#swipe-study .study.second{left:auto;top:auto;right:48px;bottom:40px;transform:rotate(180deg)}
@@ -4844,19 +4844,28 @@ window.addEventListener('schematic-step',e=>{if(!document.getElementById('openin
  if(reduced.matches||navigator.connection?.saveData)return;
  const svg=el.querySelector('.study'),scene=e.detail.target;
  if(scene?.id==='bio-section')return;
- const mobile=innerWidth<=600,w=innerWidth,h=innerHeight;
- const posters=scene?Array.from(scene.querySelectorAll('.poster-item')).map(x=>x.getBoundingClientRect()).filter(r=>r.width>20&&r.height>20):[];
+ const mobile=innerWidth<=820,w=innerWidth,h=innerHeight;
+ const isIG=document.documentElement.classList.contains('instagram-viewer');
+ const posterNodes=scene?(scene.id==='narrative'?scene.querySelectorAll('.deck-card[data-pos="0"],.deck-card[data-pos="1"],.deck-card[data-pos="-1"],.deck-card[data-pos="2"],.deck-card[data-pos="-2"]'):scene.querySelectorAll('.poster-item')):[];
+ const posters=Array.from(posterNodes).map(x=>x.getBoundingClientRect()).filter(r=>r.width>20&&r.height>20);
  let r;
  if(posters.length){r={left:Math.min(...posters.map(r=>r.left)),right:Math.max(...posters.map(r=>r.right)),top:Math.min(...posters.map(r=>r.top)),bottom:Math.max(...posters.map(r=>r.bottom))};}
  else{const subject=scene?.querySelector('model-viewer,.bio-extended,.section-inner')||scene;r=subject?.getBoundingClientRect();}
  if(!r||r.right-r.left<40||r.bottom-r.top<40)r={left:w*.25,right:w*.75,top:h*.25,bottom:h*.75};
- const isIG=document.documentElement.classList.contains('instagram-viewer');const l=Math.max(mobile?30:52,r.left-(mobile?12:16)),rr=Math.min(w-(mobile?30:52),r.right+(mobile?12:16)),t=Math.max(mobile?38:52,r.top-(mobile?12:16)),bb=Math.min(h-(mobile?(isIG?66:44):52),r.bottom+(mobile?12:16));
+ const perimX=mobile?(isIG?16:14):52;
+ const padX=mobile?10:16,padY=mobile?12:16;
+ const minT=mobile?38:52;
+ const maxB=mobile?h-(isIG?66:38):h-52;
+ const l=mobile?(r.left-padX<=perimX?perimX:r.left-padX):Math.max(52,r.left-padX);
+ const rr=mobile?(r.right+padX>=w-perimX?w-perimX:r.right+padX):Math.min(w-52,r.right+padX);
+ const t=Math.max(minT,r.top-padY);
+ const bb=Math.min(maxB,r.bottom+padY);
  // One consistent spiral, centered above and below the composition.
  const spiral=motifs[1].art.match(/<path class="projection"[^>]*\/>/)[0];
  const center=(l+rr)/2,gap=12;
  const spiralAt=(above)=>{const room=above?t-12:h-bb-12;const width=Math.max(12,Math.min(mobile?42:64,(room-gap)*165/102));const scale=width/165,height=102*scale;const y=above?t-gap-height/2:bb+gap+height/2;return `<g class="swipe-spiral" transform="translate(${center} ${y}) rotate(${above?0:180}) scale(${scale}) translate(-872.5 -871)">${spiral}</g>`;};
  const studies='';
- const cr=mobile?4:5,ca=mobile?7:10;const register=(x,y)=>`<circle class="frame-register" cx="${x}" cy="${y}" r="${cr}"/><path class="frame-register" d="M${x-ca} ${y}h${ca*2} M${x} ${y-ca}v${ca*2}"/>`;
+ const cr=mobile?3.5:5,ca=mobile?6:10;const register=(x,y)=>`<circle class="frame-register" cx="${x}" cy="${y}" r="${cr}"/><path class="frame-register" d="M${x-ca} ${y}h${ca*2} M${x} ${y-ca}v${ca*2}"/>`;
  const mid=(t+bb)/2,arm=mobile?20:34;
  const art=studies+[[l,t],[rr,t],[l,bb],[rr,bb]].map(([x,y])=>register(x,y)).join('')+`<path class="frame-measure" d="M${l} ${t+arm}V${mid-18} M${l} ${mid+18}V${bb-arm} M${rr} ${t+arm}V${mid-18} M${rr} ${mid+18}V${bb-arm} M${l-4} ${mid}h8 M${rr-4} ${mid}h8 M${l+arm} ${t}h${arm} M${rr-arm*2} ${t}h${arm} M${l+arm} ${bb}h${arm} M${rr-arm*2} ${bb}h${arm}"/>`;
  svg.dataset.posterCount=posters.length;svg.dataset.framedWidth=rr-l;
@@ -6091,10 +6100,12 @@ html[data-theme="light"] .bio-extended a.bio-inline-link:hover {
     justify-content: center !important;
   }
   .bio-content .bio-extended {
-    max-width: 680px !important;
+    max-width: min(54em, calc(100vw - 140px)) !important;
     font-family: Georgia, "Times New Roman", serif !important;
     font-style: normal !important;
     text-transform: uppercase !important;
+    text-align: justify !important;
+    text-align-last: left !important;
     letter-spacing: 0.085em !important;
     font-size: clamp(0.75rem, 1.54vh, 0.87rem) !important;
     line-height: 1.82 !important;
@@ -6103,6 +6114,7 @@ html[data-theme="light"] .bio-extended a.bio-inline-link:hover {
   .bio-content .bio-extended p {
     margin: 0 0 1.25em !important;
     text-indent: 0 !important;
+    text-wrap: pretty !important;
   }
   .bio-content .bio-extended p:last-child {
     margin-bottom: 0 !important;
@@ -6118,8 +6130,8 @@ html[data-theme="light"] .bio-extended a.bio-inline-link:hover {
   .bio-content {
     padding-top: calc(var(--nav-top, 96px) + 30px) !important;
     padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px)) !important;
-    padding-left: 20px !important;
-    padding-right: 20px !important;
+    padding-left: 26px !important;
+    padding-right: 26px !important;
     justify-content: center !important;
   }
   .bio-content::before,
@@ -6131,13 +6143,15 @@ html[data-theme="light"] .bio-extended a.bio-inline-link:hover {
     font-family: Georgia, "Times New Roman", serif !important;
     font-style: normal !important;
     text-transform: uppercase !important;
-    letter-spacing: 0.055em !important;
-    font-size: clamp(10.8px, 1.38dvh, 12.2px) !important;
+    text-align: left !important;
+    letter-spacing: 0.048em !important;
+    font-size: clamp(11.0px, 1.36dvh, 11.6px) !important;
     line-height: 1.62 !important;
   }
   .bio-content .bio-extended p {
-    margin: 0 0 0.85em !important;
+    margin: 0 0 0.88em !important;
     text-indent: 0 !important;
+    text-wrap: pretty !important;
   }
   .bio-content .bio-extended p:last-child {
     margin-bottom: 0 !important;
