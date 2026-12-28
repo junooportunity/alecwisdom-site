@@ -3286,9 +3286,8 @@ html.mpm-intro-active body{position:fixed!important;inset:0!important;width:100%
                             disable-pan
                             disable-zoom
                             disable-tap
-                            auto-rotate
                             auto-rotate-delay="0"
-                            rotation-per-second="16deg"
+                            rotation-per-second="8deg"
                             interpolation-decay="40"
                             camera-orbit="-38deg 82deg 0.72m"
                             min-camera-orbit="auto 82deg 0.72m"
@@ -4181,7 +4180,7 @@ html.mpm-intro-active body{position:fixed!important;inset:0!important;width:100%
     var dy = ty - e.changedTouches[0].clientY;
     if(window.__arOn){ window.__arTouch(dy); return; }
     if(Math.abs(dx) >= Math.abs(dy) && Math.abs(dx) > 20) return;
-    if(Date.now() - lastFire < 450) return;
+    if(Date.now() - lastFire < REFRACTORY) return;
     var el = scenes[idx];
     var scrollable = el.scrollHeight - el.clientHeight > 8;
     if(scrollable){
@@ -4784,6 +4783,8 @@ const revealReady=prepareRevealMask();
 let openingStarted=false;
 function beginOpening(){if(openingStarted)return;openingStarted=true;revealReady.then(start);}
 let skipIntro=false;
+const bootRoute=location.pathname.replace(/\/$/,'');
+if(bootRoute==='/bio'||bootRoute==='/fiction'||bootRoute==='/narrative'||bootRoute==='/non-fiction'||bootRoute==='/henosis')skipIntro=true;
 try{if(sessionStorage.getItem('aw_skip_intro')){sessionStorage.removeItem('aw_skip_intro');skipIntro=true;}}catch(_){}
 if(skipIntro){end();if(window.__awRestoreMonosClosing){matchFooterLogo();layer.classList.add('closing-sequence','art-cleared','cleared','closing-settled');layer.inert=false;finalLink.tabIndex=0;document.documentElement.classList.add('closing-settled');}}else if(introLogo.complete&&introLogo.naturalWidth){beginOpening();}else{introLogo.addEventListener('load',beginOpening,{once:true});introLogo.addEventListener('error',end,{once:true});setTimeout(()=>{if(!introLogo.complete)end();},1400);}
 })();
@@ -6523,19 +6524,33 @@ html[data-theme="light"] #opVernier { color: #141311; }
   updateVernier(false);
   setTimeout(() => updateVernier(false), 500);
 
-  /* ---- 4. Immediate horizontal auto-rotate + horizontal-only manual rotation on Henōsis 3D book ---- */
+  /* ---- 4. Start at front-3/4 angle on open, then slowly auto-rotate horizontally + horizontal-only manual drag ---- */
   const corpus = document.getElementById('corpus');
   const mv = corpus ? corpus.querySelector('model-viewer') : null;
   if (mv) {
+    let bookStartTimer = 0;
+    function resetBookToStart() {
+      mv.removeAttribute('auto-rotate');
+      mv.setAttribute('camera-orbit', '-38deg 82deg 0.72m');
+      if (typeof mv.resetTurntableRotation === 'function') mv.resetTurntableRotation(0);
+      if (typeof mv.jumpCameraToGoal === 'function') mv.jumpCameraToGoal();
+    }
     function syncBookRotate() {
+      clearTimeout(bookStartTimer);
       const on = corpus.classList.contains('scene-on') && !reduced.matches;
+      resetBookToStart();
       if (on) {
-        mv.setAttribute('auto-rotate', '');
-        mv.setAttribute('auto-rotate-delay', '0');
-      } else {
-        mv.removeAttribute('auto-rotate');
+        bookStartTimer = setTimeout(() => {
+          if (!corpus.classList.contains('scene-on') || reduced.matches) return;
+          mv.setAttribute('auto-rotate-delay', '0');
+          mv.setAttribute('auto-rotate', '');
+        }, 420);
       }
     }
+    mv.addEventListener('load', () => {
+      if (!corpus.classList.contains('scene-on')) resetBookToStart();
+      else syncBookRotate();
+    });
     syncBookRotate();
     new MutationObserver(syncBookRotate).observe(corpus, { attributes: true, attributeFilter: ['class'] });
   }
