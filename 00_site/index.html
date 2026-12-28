@@ -4,7 +4,7 @@
 <head>
   <script src="/theme.js?v=22"></script>
     <link rel="preload" as="image" href="01_images/Headshot/AlecW-optimized.webp?v=2" fetchpriority="high">
-    <style>html:not([data-theme="light"]){background:#080808}html[data-theme="light"]{background:#f4f1ea}html.mpm-boot body> :not(#opening-study):not(#opGrainLayer){visibility:hidden!important}html.mpm-boot #opening-study,html.mpm-boot #opGrainLayer{visibility:visible}</style>
+    <style>html:not([data-theme="light"]){background:#080808}html[data-theme="light"]{background:#f4f1ea}html.mpm-boot body> :not(#opening-study){visibility:hidden!important}html.mpm-boot #opening-study{visibility:visible}</style>
     <script>document.documentElement.classList.add('mpm-boot');</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -6199,29 +6199,6 @@ html.ms-intro-revealing #viewerNav:not(.hidden) {
   transform: translateX(-50%) translateY(-250%) !important;
 }
 
-/* 35mm 24fps monochrome silver-halide canvas grain (behind .content, zero grade shift) */
-#opGrainLayer {
-  position: fixed;
-  top: -260px;
-  right: -200px;
-  bottom: -260px;
-  left: -200px;
-  min-height: calc(100lvh + 520px);
-  z-index: 0;
-  pointer-events: none;
-  background-repeat: repeat;
-  background-size: 384px 384px;
-  opacity: 0.25;
-  transition: opacity 0.45s ease;
-  will-change: transform;
-}
-html[data-theme="light"] #opGrainLayer { opacity: 0.34; }
-html.mpm-boot #opGrainLayer,
-html.ms-intro-hold #opGrainLayer { z-index: 2147483647 !important; }
-@media (prefers-reduced-motion: reduce) {
-  #opGrainLayer { opacity: 0.12; }
-}
-
 /* Calibrated optical-plate vernier rails (desktop) */
 #opVernier {
   position: fixed;
@@ -6322,64 +6299,7 @@ html[data-theme="light"] #opVernier { color: #141311; }
     }).observe(introEl, { attributes: true, attributeFilter: ['class'] });
   }
 
-  /* ---- 2. 35mm 24fps monochrome silver-halide canvas grain (full-bleed GPU overscan) ---- */
-  const grainEl = document.createElement('div');
-  grainEl.id = 'opGrainLayer';
-  grainEl.setAttribute('aria-hidden', 'true');
-  document.body.insertBefore(grainEl, document.body.firstChild);
-  function initGrain() {
-    try {
-      const small = document.createElement('canvas');
-      small.width = 216;
-      small.height = 216;
-      const sctx = small.getContext('2d');
-      const img = sctx.createImageData(216, 216);
-      const d = img.data;
-      for (let i = 0; i < d.length; i += 4) {
-        const g = (Math.random() + Math.random() + Math.random() - 1.5);
-        const lum = g >= 0 ? 245 : 10;
-        const alpha = Math.min(48, Math.round(Math.abs(g) * 28));
-        d[i] = lum; d[i + 1] = lum; d[i + 2] = lum; d[i + 3] = alpha;
-      }
-      sctx.putImageData(img, 0, 0);
-      const out = document.createElement('canvas');
-      out.width = 384;
-      out.height = 384;
-      const octx = out.getContext('2d');
-      octx.imageSmoothingEnabled = true;
-      octx.imageSmoothingQuality = 'high';
-      octx.drawImage(small, 0, 0, 384, 384);
-      if (out.toBlob) {
-        out.toBlob((blob) => {
-          if (blob) grainEl.style.backgroundImage = `url("${URL.createObjectURL(blob)}")`;
-        }, 'image/png');
-      } else {
-        grainEl.style.backgroundImage = `url("${out.toDataURL('image/png')}")`;
-      }
-      const steps = [
-        [-97, -53], [61, -113], [-31, 89], [107, 29],
-        [-127, 43], [19, -71], [83, 101], [-67, -19],
-        [47, -127], [-11, 67], [113, -37], [-89, 107]
-      ];
-      let step = 0, lastTs = 0;
-      const interval = 1000 / 24;
-      function tickGrain(ts) {
-        if (!reduced.matches && document.visibilityState === 'visible') {
-          if (ts - lastTs >= interval) {
-            lastTs = ts;
-            step = (step + 1) % steps.length;
-            const [ox, oy] = steps[step];
-            grainEl.style.transform = `translate3d(${ox}px, ${oy}px, 0)`;
-          }
-        }
-        requestAnimationFrame(tickGrain);
-      }
-      if (!reduced.matches) requestAnimationFrame(tickGrain);
-    } catch (_) {}
-  }
-  initGrain();
-
-  /* ---- 3. Calibrated optical-plate vernier rails (01–05) ---- */
+  /* ---- 2. Calibrated optical-plate vernier rails (01–05) ---- */
   const vernier = document.createElement('div');
   vernier.id = 'opVernier';
   vernier.setAttribute('aria-hidden', 'true');

@@ -215,43 +215,6 @@
   @media (prefers-reduced-motion: reduce) {
     #optical-plate .flank { display: none !important; }
   }
-  /* 35mm 24fps canvas grain (strictly BEHIND all page content & artwork; full-bleed GPU overscan) */
-  #opGrainLayer {
-    position: fixed;
-    top: -260px;
-    right: -200px;
-    bottom: -260px;
-    left: -200px;
-    min-height: calc(100lvh + 520px);
-    z-index: 0;
-    pointer-events: none;
-    background-repeat: repeat;
-    background-size: 384px 384px;
-    opacity: 0.25;
-    transition: opacity 0.45s ease;
-    will-change: transform;
-  }
-  html[data-theme="light"] #opGrainLayer { opacity: 0.34; }
-  @media (prefers-reduced-motion: reduce) {
-    #opGrainLayer { opacity: 0.12; }
-  }
-  /* Guarantee every photo, poster, still, BTS image, cast portrait & scene paints STRICTLY ABOVE #opGrainLayer */
-  html.film-fixed .film-scene,
-  html.film-fixed #unsaying,
-  html.film-fixed #film-story,
-  html.film-fixed #stills,
-  html.film-fixed #cast-gallery,
-  html.film-fixed #film-bts,
-  html.film-fixed #film-bts-photos,
-  html.film-fixed #credits,
-  html.film-fixed .film-return-home,
-  main > section.feature-page,
-  main.contact-scene,
-  .epk-wrap,
-  .book {
-    z-index: 2;
-  }
-
   /* Calibrated optical-plate vernier rails (multi-scene desktop pages) */
   #opVernier {
     position: fixed;
@@ -555,64 +518,6 @@
       try { sessionStorage.setItem('aw_skip_intro', '1'); } catch (_) {}
     });
   });
-
-  /* ---- Subtle 24fps Silver-Halide Canvas Grain (full-bleed GPU overscan) ---- */
-  const grainEl = document.createElement('div');
-  grainEl.id = 'opGrainLayer';
-  grainEl.setAttribute('aria-hidden', 'true');
-  document.body.insertBefore(grainEl, document.body.firstChild);
-  function initGrain() {
-    try {
-      const small = document.createElement('canvas');
-      small.width = 216;
-      small.height = 216;
-      const sctx = small.getContext('2d');
-      const img = sctx.createImageData(216, 216);
-      const d = img.data;
-      for (let i = 0; i < d.length; i += 4) {
-        const g = (Math.random() + Math.random() + Math.random() - 1.5);
-        const lum = g >= 0 ? 245 : 10;
-        const alpha = Math.min(48, Math.round(Math.abs(g) * 28));
-        d[i] = lum; d[i + 1] = lum; d[i + 2] = lum; d[i + 3] = alpha;
-      }
-      sctx.putImageData(img, 0, 0);
-      const out = document.createElement('canvas');
-      out.width = 384;
-      out.height = 384;
-      const octx = out.getContext('2d');
-      octx.imageSmoothingEnabled = true;
-      octx.imageSmoothingQuality = 'high';
-      octx.drawImage(small, 0, 0, 384, 384);
-      if (out.toBlob) {
-        out.toBlob((blob) => {
-          if (blob) grainEl.style.backgroundImage = `url("${URL.createObjectURL(blob)}")`;
-        }, 'image/png');
-      } else {
-        grainEl.style.backgroundImage = `url("${out.toDataURL('image/png')}")`;
-      }
-      const steps = [
-        [-97, -53], [61, -113], [-31, 89], [107, 29],
-        [-127, 43], [19, -71], [83, 101], [-67, -19],
-        [47, -127], [-11, 67], [113, -37], [-89, 107]
-      ];
-      let step = 0, lastTs = 0;
-      const interval = 1000 / 24;
-      function tickGrain(ts) {
-        if (!reduced.matches && document.visibilityState === 'visible') {
-          if (ts - lastTs >= interval) {
-            lastTs = ts;
-            step = (step + 1) % steps.length;
-            const [ox, oy] = steps[step];
-            grainEl.style.transform = `translate3d(${ox}px, ${oy}px, 0)`;
-          }
-        }
-        requestAnimationFrame(tickGrain);
-      }
-      if (!reduced.matches) requestAnimationFrame(tickGrain);
-    } catch (_) {}
-  }
-  if ('requestIdleCallback' in window) requestIdleCallback(initGrain, { timeout: 600 });
-  else setTimeout(initGrain, 120);
 
   /* ---- Calibrated Optical-Plate Vernier (Multi-scene desktop pages) ---- */
   let vernierEl = null;
