@@ -444,15 +444,15 @@
     }
     #contactBioTopPill[hidden] { display: none !important; }
 
-    /* Canonical Bio Typography (exact match to approved homepage bio) */
+    /* Canonical Bio Typography (original Times New Roman italic form) */
     .bio-extended {
       color: #cccccc;
-      font-family: Georgia, "Times New Roman", serif;
+      font-family: "Times New Roman", Times, serif;
       font-weight: 400;
-      font-style: normal;
-      text-transform: uppercase;
-      text-align: justify;
-      text-align-last: left;
+      font-style: italic;
+      letter-spacing: 0.3px;
+      text-transform: none;
+      text-align: left;
     }
     .bio-extended a.bio-inline-link {
       color: inherit;
@@ -486,15 +486,16 @@
         justify-content: center !important;
       }
       .bio-content .bio-extended {
-        max-width: min(54em, calc(100vw - 140px)) !important;
-        letter-spacing: 0.085em !important;
-        font-size: clamp(0.75rem, 1.54vh, 0.87rem) !important;
-        line-height: 1.82 !important;
+        max-width: 700px !important;
+        letter-spacing: 0.3px !important;
+        font-size: clamp(1.04rem, 2.12vh, 1.24rem) !important;
+        line-height: 1.60 !important;
         margin: 0 auto !important;
       }
       .bio-content .bio-extended p {
-        margin: 0 0 1.25em !important;
-        text-indent: 0 !important;
+        margin: 0 0 0.9em !important;
+        text-indent: 1.5em !important;
+        text-align: left !important;
         text-wrap: pretty !important;
       }
       .bio-content .bio-extended p:last-child {
@@ -699,36 +700,35 @@
         padding: 2px 14px;
       }
 
-      /* Mobile Bio Scene (exact match to approved mobile bio) */
+      /* Mobile Bio Scene (original Times New Roman italic form) */
       .bio-content {
         justify-content: center !important;
-        padding-top: calc(var(--nav-top, 96px) + 34px) !important;
-        padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px)) !important;
-        padding-left: 24px !important;
-        padding-right: 24px !important;
+        padding-top: calc(var(--nav-top, 96px) + 44px) !important;
+        padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px)) !important;
+        padding-left: 28px !important;
+        padding-right: 28px !important;
         overflow-y: auto !important;
         -webkit-overflow-scrolling: touch;
       }
       .bio-content .bio-extended {
         width: 100%;
         max-width: 34rem !important;
-        letter-spacing: 0.024em !important;
-        font-size: clamp(10.4px, 2.75vw, 12.0px) !important;
-        line-height: 1.78 !important;
+        letter-spacing: 0.2px !important;
+        font-size: clamp(13.0px, 1.68dvh, 14.8px) !important;
+        line-height: 1.44 !important;
         margin: 0 auto !important;
       }
       .bio-content .bio-extended p {
-        margin: 0 0 1.25em !important;
-        text-indent: 0 !important;
-        text-align: justify !important;
-        text-align-last: left !important;
-        text-wrap: wrap !important;
+        margin: 0 0 0.62em !important;
+        text-indent: 1.5em !important;
+        text-align: left !important;
+        text-wrap: pretty !important;
       }
       .bio-content .bio-extended p:last-child {
         margin-bottom: 0 !important;
       }
       .bio-return-pill {
-        margin-top: 22px;
+        margin-top: 20px;
       }
     }
     @media (max-width: 600px) {
@@ -794,10 +794,10 @@
 
   <section class="bio-content" id="contactBioScene" aria-label="Biography" aria-hidden="true">
     <div class="bio-extended">
-      <p>I participate in storytelling as a listener. I was born and raised in Texas and the way I see and tell stories is seeded by its people and paradoxes. I am drawn to others giving shape to their lives through what they voice and what they leave&nbsp;unspoken.</p>
-      <p>After surviving two near-death experiences while commuting to work on <em>Yellowstone: 1883</em>, I knew I needed to direct, which meant I needed to write. With two more close calls over the next two years, death stopped feeling distant and became intimate, natural and inseparable from waking life. The stories I wrote took root and grew their own limbs. They bear the marks of the state that raised me and hold a mirror to those who&nbsp;inhabit&nbsp;it.</p>
-      <p>In 2026, I founded <a class="bio-inline-link" href="https://monosprosmonon.com" target="_blank" rel="noopener noreferrer">Monos Pros Monon</a>, developing a slate of long-form narratives alongside color grading and optical tools for filmmakers. My new film, <em>An Unsaying</em>, stars Gail Cronauer and Malcolm Stephenson and was produced under the SAG-AFTRA Short&nbsp;Project&nbsp;Agreement.</p>
-      <p>My work explores the nature of relationality and being through human compulsion. I am guided by the&nbsp;intrinsic,&nbsp;the&nbsp;unseen&nbsp;and&nbsp;the&nbsp;ineffable.</p>
+      <p>I participate in storytelling as a listener. I was born and raised in Texas and the way I see and tell stories is seeded by its people and paradoxes. I am drawn to others giving shape to their lives through what they voice and what they leave unspoken.</p>
+      <p>After surviving two near-death experiences while commuting to work on <em>Yellowstone: 1883</em>, I knew I needed to direct, which meant I needed to write. With two more close calls over the next two years, death stopped feeling distant and became intimate, natural and inseparable from waking life. The stories I wrote took root and grew their own limbs. They bear the marks of the state that raised me and hold a mirror to those who inhabit it.</p>
+      <p>In 2026, I founded <a class="bio-inline-link" href="https://monosprosmonon.com" target="_blank" rel="noopener noreferrer">Monos Pros Monon</a>, developing a slate of long-form narratives alongside color grading and optical tools for filmmakers. My new film, <em>An Unsaying</em>, stars Gail Cronauer and Malcolm Stephenson and was produced under the SAG-AFTRA Short Project Agreement.</p>
+      <p>My work explores the nature of relationality and being through human compulsion. I am guided by the intrinsic, the unseen and the ineffable.</p>
     </div>
     <button type="button" class="hero-contact-pill bio-return-pill" id="bioReturnPill"><span>Contact</span></button>
   </section>
