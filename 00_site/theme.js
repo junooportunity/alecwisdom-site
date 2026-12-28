@@ -283,6 +283,43 @@ html[data-theme="dark"] body {
   background-color: #080808 !important;
   min-height: 100lvh !important;
 }
+/* Dark mode: keep grain strictly in negative space (opaque backing behind every glass frame, pill, arrow & icon) */
+html[data-theme="dark"] .glass-frame:not(.epk-link):not(.hero-screener),
+html[data-theme="dark"] .poster-frame,
+html[data-theme="dark"] .poster-glass-frame,
+html[data-theme="dark"] .mscene .poster-glass-frame,
+html[data-theme="dark"] #unsaying .poster-glass-frame,
+html[data-theme="dark"] .stills-frame,
+html[data-theme="dark"] .single-still-frame,
+html[data-theme="dark"] .bts-video-frame,
+html[data-theme="dark"] .bts-photo-frame,
+html[data-theme="dark"] .cast-photo,
+html[data-theme="dark"] .footer-icon,
+html[data-theme="dark"] #viewerNav,
+html[data-theme="dark"] .nav,
+html[data-theme="dark"] .section-label,
+html[data-theme="dark"] .hero-contact-pill,
+html[data-theme="dark"] #screenerRequestTrigger,
+html[data-theme="dark"] .epk-link,
+html[data-theme="dark"] .action-pill,
+html[data-theme="dark"] .screener-pill,
+html[data-theme="dark"] .home-pill,
+html[data-theme="dark"] .pill,
+html[data-theme="dark"] #contents-button,
+html[data-theme="dark"] #close-contents,
+html[data-theme="dark"] .narration-player,
+html[data-theme="dark"] .deck-arrow,
+html[data-theme="dark"] .feature-nav-btn,
+html[data-theme="dark"] .gallery-nav-btn,
+html[data-theme="dark"] .cast-nav-btn,
+html[data-theme="dark"] .stills-arrow,
+html[data-theme="dark"] .bts-arrow,
+html[data-theme="dark"] #credits .credits-ctrl-btn,
+html[data-theme="dark"] #credits .credits-toggle-btn,
+html[data-theme="dark"] .film-modal-cta,
+html[data-theme="dark"] .pitch-deck-popup-submit {
+  background-color: #080808 !important;
+}
 html.aw-grain-root body,
 html.aw-grain-root #awCanvasBackdrop {
   background: transparent !important;
@@ -407,14 +444,17 @@ html[data-theme="light"] #monos-logo-section .footer {
   border-top: 1px solid rgba(20, 18, 14, 0.14) !important;
   background: transparent !important;
 }
-html[data-theme="light"] #monos-logo-section .footer-icon {
-  background: transparent !important;
+html[data-theme="light"] #monos-logo-section .footer-icon,
+html[data-theme="light"] .contact-footer .footer-icon {
+  background: #f4f1ea !important;
+  background-color: #f4f1ea !important;
   border: 0.65px solid rgba(20, 18, 14, 0.26) !important;
   border-radius: 12px !important;
   box-shadow: none !important;
 }
-html[data-theme="light"] #monos-logo-section .footer-icon:hover {
-  background: rgba(20, 18, 14, 0.04) !important;
+html[data-theme="light"] #monos-logo-section .footer-icon:hover,
+html[data-theme="light"] .contact-footer .footer-icon:hover {
+  background: #ece8de !important;
   border-color: rgba(20, 18, 14, 0.48) !important;
   box-shadow: none !important;
 }
@@ -531,9 +571,9 @@ html[data-theme="light"] .epk-link::before {
   z-index: -1 !important;
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.84) 0%,
-    rgba(255, 255, 255, 0.34) 48%,
-    rgba(255, 255, 255, 0.58) 100%
+    #fdfcf9 0%,
+    #f6f3ec 48%,
+    #faf8f3 100%
   ) !important;
   border: 1px solid rgba(255, 255, 255, 0.94) !important;
   box-shadow:
@@ -611,12 +651,12 @@ html[data-theme="light"] #credits .credits-ctrl-btn,
 html[data-theme="light"] #credits .credits-toggle-btn {
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.84) 0%,
-    rgba(255, 255, 255, 0.34) 48%,
-    rgba(255, 255, 255, 0.58) 100%
+    #fdfcf9 0%,
+    #f6f3ec 48%,
+    #faf8f3 100%
   ) !important;
-  backdrop-filter: blur(20px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border: 1px solid rgba(255, 255, 255, 0.94) !important;
   box-shadow:
     inset 0 1.5px 1px rgba(255, 255, 255, 0.99),
@@ -690,7 +730,7 @@ html[data-theme="light"] #credits .credits-ctrl-btn svg {
   color: #000000 !important;
 }
 
-/* ---------- Transparent Glass Containers (Single Crisp 0.75px Archival Border Everywhere, Zero Double Borders) ---------- */
+/* ---------- Solid Archival Glass Containers (Single Crisp 0.75px Border, Zero Grain Inside Any Glass Element) ---------- */
 html[data-theme="light"] .glass-frame:not(.epk-link):not(.hero-screener),
 html[data-theme="light"] .poster-frame,
 html[data-theme="light"] .poster-glass-frame,
@@ -703,7 +743,8 @@ html[data-theme="light"].film-fixed #stills figure.glass-frame,
 html[data-theme="light"].film-fixed #film-bts .bts-video-frame,
 html[data-theme="light"].film-fixed #film-bts-photos .bts-photo-frame,
 html[data-theme="light"].film-fixed body main #cast-gallery .cast-photo {
-  background: transparent !important;
+  background: #f4f1ea !important;
+  background-color: #f4f1ea !important;
   border: 0.75px solid rgba(20, 18, 14, 0.28) !important;
   box-shadow: none !important;
 }
@@ -876,9 +917,9 @@ html[data-theme="light"] .scroll-cue svg {
 html[data-theme="light"] .assets-panel {
   background: linear-gradient(
     155deg,
-    rgba(255, 255, 255, 0.78) 0%,
-    rgba(255, 255, 255, 0.30) 50%,
-    rgba(255, 255, 255, 0.56) 100%
+    #fdfcf9 0%,
+    #f6f3ec 50%,
+    #faf8f3 100%
   ) !important;
   border: 1px solid rgba(255, 255, 255, 0.92) !important;
   box-shadow:
