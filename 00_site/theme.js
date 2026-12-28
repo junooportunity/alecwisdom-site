@@ -101,15 +101,17 @@
         setThemeMeta();
       }
     }
-    root.style.setProperty('background', bg, 'important');
     root.style.setProperty('background-color', bg, 'important');
     root.style.setProperty('color-scheme', theme, 'important');
     if (document.body) {
-      document.body.style.setProperty('background', bg, 'important');
-      document.body.style.setProperty('background-color', bg, 'important');
+      if (root.classList.contains('aw-grain-root')) {
+        document.body.style.setProperty('background-color', 'transparent', 'important');
+      } else {
+        document.body.style.setProperty('background-color', bg, 'important');
+      }
     }
     const backdrop = document.getElementById('awCanvasBackdrop');
-    if (backdrop) backdrop.style.backgroundColor = bg;
+    if (backdrop) backdrop.style.backgroundColor = root.classList.contains('aw-grain-root') ? 'transparent' : bg;
     const canvasStyle = document.getElementById('site-canvas');
     if (canvasStyle) canvasStyle.disabled = theme === 'light';
     refreshSafariPockets(bg, !!isToggle);
@@ -287,20 +289,25 @@ html[data-theme="light"] #awCanvasBackdrop {
 
 /* Guarantee full-bleed dark canvas edge-to-edge (100lvh) on mobile Safari & IG viewer */
 html[data-theme="dark"] {
-  background: #080808 !important;
   background-color: #080808 !important;
   color-scheme: dark !important;
   min-height: 100lvh !important;
 }
 html[data-theme="dark"] body {
-  background: #080808 !important;
   background-color: #080808 !important;
   min-height: 100lvh !important;
+}
+html.aw-grain-root body,
+html.aw-grain-root #awCanvasBackdrop {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+html.aw-grain-root #opGrainLayer {
+  display: none !important;
 }
 
 /* ==================== FULL-SCREEN CREAM LIGHT MODE (#F4F1EA) · ZERO DROP SHADOWS ==================== */
 html[data-theme="light"] {
-  background: #f4f1ea !important;
   background-color: #f4f1ea !important;
   color-scheme: light !important;
   min-height: 100lvh !important;
@@ -340,8 +347,10 @@ html[data-theme="light"] #archive,
 html[data-theme="light"] #rotate-overlay,
 html[data-theme="light"]:has(.film-modal.active),
 html[data-theme="light"] body:has(.film-modal.active) {
-  background: #f4f1ea !important;
   background-color: #f4f1ea !important;
+}
+html[data-theme="light"].aw-grain-root body {
+  background-color: transparent !important;
 }
 html[data-theme="light"] main,
 html[data-theme="light"] .content,

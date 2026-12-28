@@ -2,7 +2,7 @@
 <!-- CACHE BUST v4.0 - 2026-01-16-1947 -->
 <html lang="en">
 <head>
-  <script src="/theme.js?v=18"></script>
+  <script src="/theme.js?v=19"></script>
     <link rel="preload" as="image" href="01_images/Headshot/AlecW-optimized.webp?v=2" fetchpriority="high">
     <style>html:not([data-theme="light"]){background:#080808}html[data-theme="light"]{background:#f4f1ea}html.mpm-boot body> :not(#opening-study){visibility:hidden!important}html.mpm-boot #opening-study{visibility:visible}</style>
     <script>document.documentElement.classList.add('mpm-boot');</script>
@@ -3166,7 +3166,7 @@ html.mpm-intro-active body{position:fixed!important;inset:0!important;width:100%
                         <p>I participate in storytelling as a listener. I was born and raised in Texas and the way I see and tell stories is seeded by its people and paradoxes. I am drawn to others giving shape to their lives through what they voice and what they leave&nbsp;unspoken.</p>
                         <p>After surviving two near-death experiences while commuting to work on <em>Yellowstone: 1883</em>, I knew I needed to direct, which meant I needed to write. With two more close calls over the next two years, death stopped feeling distant and became intimate, natural and inseparable from waking life. The stories I wrote took root and grew their own limbs. They bear the marks of the state that raised me and hold a mirror to those who&nbsp;inhabit&nbsp;it.</p>
                         <p>In 2026, I founded <a class="bio-inline-link" href="https://monosprosmonon.com" target="_blank" rel="noopener noreferrer">Monos Pros Monon</a>, developing a slate of long-form narratives alongside color grading and optical tools for filmmakers. My new film, <em>An Unsaying</em>, stars Gail Cronauer and Malcolm Stephenson and was produced under the SAG-AFTRA Short&nbsp;Project&nbsp;Agreement.</p>
-                        <p>My work explores the nature of relationality and being through human compulsion. I am guided by the intrinsic, the unseen&nbsp;and&nbsp;the&nbsp;ineffable.</p>
+                        <p>My work explores the nature of relationality and being through human compulsion. I am guided by the&nbsp;intrinsic,&nbsp;the&nbsp;unseen&nbsp;and&nbsp;the&nbsp;ineffable.</p>
                     </div>
                 </div>
             </div>
@@ -6319,40 +6319,71 @@ html[data-theme="light"] #opVernier { color: #141311; }
     }).observe(introEl, { attributes: true, attributeFilter: ['class'] });
   }
 
-  /* ---- 2. 35mm 24fps monochrome silver-halide canvas grain (deferred off boot critical path) ---- */
+  /* ---- 2. 35mm 24fps monochrome silver-halide canvas grain (root-canvas on mobile for full iOS status/toolbar bleed) ---- */
+  const useRootGrain = matchMedia('(pointer: coarse)').matches;
   const grainEl = document.createElement('div');
   grainEl.id = 'opGrainLayer';
   grainEl.setAttribute('aria-hidden', 'true');
   document.body.insertBefore(grainEl, document.body.firstChild);
   function initGrain() {
     try {
-      const small = document.createElement('canvas');
-      small.width = 216;
-      small.height = 216;
-      const sctx = small.getContext('2d');
-      const img = sctx.createImageData(216, 216);
-      const d = img.data;
-      for (let i = 0; i < d.length; i += 4) {
-        const g = (Math.random() + Math.random() + Math.random() - 1.5);
-        const lum = g >= 0 ? 245 : 10;
-        const alpha = Math.min(48, Math.round(Math.abs(g) * 28));
-        d[i] = lum; d[i + 1] = lum; d[i + 2] = lum; d[i + 3] = alpha;
+      let currentBlobUrl = null;
+      function buildTile(scaleAlpha) {
+        const small = document.createElement('canvas');
+        small.width = 216;
+        small.height = 216;
+        const sctx = small.getContext('2d');
+        const img = sctx.createImageData(216, 216);
+        const d = img.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const g = (Math.random() + Math.random() + Math.random() - 1.5);
+          const lum = g >= 0 ? 245 : 10;
+          const alpha = Math.min(48, Math.round(Math.abs(g) * 28 * scaleAlpha));
+          d[i] = lum; d[i + 1] = lum; d[i + 2] = lum; d[i + 3] = alpha;
+        }
+        sctx.putImageData(img, 0, 0);
+        const out = document.createElement('canvas');
+        out.width = 384;
+        out.height = 384;
+        const octx = out.getContext('2d');
+        octx.imageSmoothingEnabled = true;
+        octx.imageSmoothingQuality = 'high';
+        octx.drawImage(small, 0, 0, 384, 384);
+        const applyUrl = (url) => {
+          if (useRootGrain) {
+            root.classList.add('aw-grain-root');
+            document.body.style.setProperty('background-color', 'transparent', 'important');
+            const bd = document.getElementById('awCanvasBackdrop');
+            if (bd) bd.style.backgroundColor = 'transparent';
+            root.style.setProperty('background-image', `url("${url}")`, 'important');
+            root.style.setProperty('background-repeat', 'repeat', 'important');
+            root.style.setProperty('background-size', '384px 384px', 'important');
+          } else {
+            grainEl.style.backgroundImage = `url("${url}")`;
+          }
+        };
+        if (out.toBlob) {
+          out.toBlob((blob) => {
+            if (!blob) return;
+            const prev = currentBlobUrl;
+            currentBlobUrl = URL.createObjectURL(blob);
+            applyUrl(currentBlobUrl);
+            if (prev) setTimeout(() => URL.revokeObjectURL(prev), 500);
+          }, 'image/png');
+        } else {
+          applyUrl(out.toDataURL('image/png'));
+        }
       }
-      sctx.putImageData(img, 0, 0);
-      const out = document.createElement('canvas');
-      out.width = 384;
-      out.height = 384;
-      const octx = out.getContext('2d');
-      octx.imageSmoothingEnabled = true;
-      octx.imageSmoothingQuality = 'high';
-      octx.drawImage(small, 0, 0, 384, 384);
-      if (out.toBlob) {
-        out.toBlob((blob) => {
-          if (blob) grainEl.style.backgroundImage = `url("${URL.createObjectURL(blob)}")`;
-        }, 'image/png');
-      } else {
-        grainEl.style.backgroundImage = `url("${out.toDataURL('image/png')}")`;
+      function syncGrainTile() {
+        if (useRootGrain) {
+          const a = reduced.matches ? 0.12 : (root.dataset.theme === 'light' ? 0.34 : 0.25);
+          buildTile(a);
+        } else {
+          buildTile(1);
+        }
       }
+      syncGrainTile();
+      if (useRootGrain) window.addEventListener('aw-theme-change', syncGrainTile);
       const steps = [
         [-97, -53], [61, -113], [-31, 89], [107, 29],
         [-127, 43], [19, -71], [83, 101], [-67, -19],
@@ -6367,7 +6398,11 @@ html[data-theme="light"] #opVernier { color: #141311; }
             lastTs = ts;
             step = (step + 1) % steps.length;
             const [ox, oy] = steps[step];
-            grainEl.style.transform = `translate3d(${ox}px, ${oy}px, 0)`;
+            if (useRootGrain) {
+              root.style.setProperty('background-position', `${ox}px ${oy}px`, 'important');
+            } else {
+              grainEl.style.transform = `translate3d(${ox}px, ${oy}px, 0)`;
+            }
           }
         }
         requestAnimationFrame(tickGrain);

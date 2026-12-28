@@ -556,40 +556,71 @@
     });
   });
 
-  /* ---- Subtle 24fps Silver-Halide Canvas Grain ---- */
+  /* ---- Subtle 24fps Silver-Halide Canvas Grain (root-canvas on mobile for full iOS status/toolbar bleed) ---- */
+  const useRootGrain = matchMedia('(pointer: coarse)').matches;
   const grainEl = document.createElement('div');
   grainEl.id = 'opGrainLayer';
   grainEl.setAttribute('aria-hidden', 'true');
   document.body.insertBefore(grainEl, document.body.firstChild);
   function initGrain() {
     try {
-      const small = document.createElement('canvas');
-      small.width = 216;
-      small.height = 216;
-      const sctx = small.getContext('2d');
-      const img = sctx.createImageData(216, 216);
-      const d = img.data;
-      for (let i = 0; i < d.length; i += 4) {
-        const g = (Math.random() + Math.random() + Math.random() - 1.5);
-        const lum = g >= 0 ? 245 : 10;
-        const alpha = Math.min(48, Math.round(Math.abs(g) * 28));
-        d[i] = lum; d[i + 1] = lum; d[i + 2] = lum; d[i + 3] = alpha;
+      let currentBlobUrl = null;
+      function buildTile(scaleAlpha) {
+        const small = document.createElement('canvas');
+        small.width = 216;
+        small.height = 216;
+        const sctx = small.getContext('2d');
+        const img = sctx.createImageData(216, 216);
+        const d = img.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const g = (Math.random() + Math.random() + Math.random() - 1.5);
+          const lum = g >= 0 ? 245 : 10;
+          const alpha = Math.min(48, Math.round(Math.abs(g) * 28 * scaleAlpha));
+          d[i] = lum; d[i + 1] = lum; d[i + 2] = lum; d[i + 3] = alpha;
+        }
+        sctx.putImageData(img, 0, 0);
+        const out = document.createElement('canvas');
+        out.width = 384;
+        out.height = 384;
+        const octx = out.getContext('2d');
+        octx.imageSmoothingEnabled = true;
+        octx.imageSmoothingQuality = 'high';
+        octx.drawImage(small, 0, 0, 384, 384);
+        const applyUrl = (url) => {
+          if (useRootGrain) {
+            root.classList.add('aw-grain-root');
+            document.body.style.setProperty('background-color', 'transparent', 'important');
+            const bd = document.getElementById('awCanvasBackdrop');
+            if (bd) bd.style.backgroundColor = 'transparent';
+            root.style.setProperty('background-image', `url("${url}")`, 'important');
+            root.style.setProperty('background-repeat', 'repeat', 'important');
+            root.style.setProperty('background-size', '384px 384px', 'important');
+          } else {
+            grainEl.style.backgroundImage = `url("${url}")`;
+          }
+        };
+        if (out.toBlob) {
+          out.toBlob((blob) => {
+            if (!blob) return;
+            const prev = currentBlobUrl;
+            currentBlobUrl = URL.createObjectURL(blob);
+            applyUrl(currentBlobUrl);
+            if (prev) setTimeout(() => URL.revokeObjectURL(prev), 500);
+          }, 'image/png');
+        } else {
+          applyUrl(out.toDataURL('image/png'));
+        }
       }
-      sctx.putImageData(img, 0, 0);
-      const out = document.createElement('canvas');
-      out.width = 384;
-      out.height = 384;
-      const octx = out.getContext('2d');
-      octx.imageSmoothingEnabled = true;
-      octx.imageSmoothingQuality = 'high';
-      octx.drawImage(small, 0, 0, 384, 384);
-      if (out.toBlob) {
-        out.toBlob((blob) => {
-          if (blob) grainEl.style.backgroundImage = `url("${URL.createObjectURL(blob)}")`;
-        }, 'image/png');
-      } else {
-        grainEl.style.backgroundImage = `url("${out.toDataURL('image/png')}")`;
+      function syncGrainTile() {
+        if (useRootGrain) {
+          const a = reduced.matches ? 0.12 : (root.dataset.theme === 'light' ? 0.34 : 0.25);
+          buildTile(a);
+        } else {
+          buildTile(1);
+        }
       }
+      syncGrainTile();
+      if (useRootGrain) window.addEventListener('aw-theme-change', syncGrainTile);
       const steps = [
         [-97, -53], [61, -113], [-31, 89], [107, 29],
         [-127, 43], [19, -71], [83, 101], [-67, -19],
@@ -603,7 +634,11 @@
             lastTs = ts;
             step = (step + 1) % steps.length;
             const [ox, oy] = steps[step];
-            grainEl.style.transform = `translate3d(${ox}px, ${oy}px, 0)`;
+            if (useRootGrain) {
+              root.style.setProperty('background-position', `${ox}px ${oy}px`, 'important');
+            } else {
+              grainEl.style.transform = `translate3d(${ox}px, ${oy}px, 0)`;
+            }
           }
         }
         requestAnimationFrame(tickGrain);
