@@ -568,10 +568,6 @@
       text-decoration-color: rgba(20, 18, 14, 0.85);
     }
 
-    .bio-return-pill {
-      margin-top: 28px;
-    }
-
     @media (min-width: 821px) {
       .bio-content {
         padding-top: calc(var(--nav-top, 64px) + 46px) !important;
@@ -830,9 +826,6 @@
       .bio-content .bio-extended p:last-child {
         margin-bottom: 0 !important;
       }
-      .bio-return-pill {
-        margin-top: 20px;
-      }
     }
     @media (max-width: 600px) {
       .nav a { font-size: 12px; }
@@ -914,7 +907,6 @@
       <p>In 2026, I founded <a class="bio-inline-link" href="https://monosprosmonon.com" target="_blank" rel="noopener noreferrer">Monos Pros Monon</a>, developing a slate of long-form narratives alongside color grading and optical tools for filmmakers. My new film, <em>An Unsaying</em>, stars Gail Cronauer and Malcolm Stephenson and was produced under the SAG-AFTRA Short Project Agreement.</p>
       <p>My work explores the nature of relationality and being through human compulsion. I am guided by the intrinsic, the unseen and the ineffable.</p>
     </div>
-    <button type="button" class="hero-contact-pill bio-return-pill" id="bioReturnPill"><span>Contact</span></button>
   </section>
 
   <footer class="contact-footer" aria-label="Footer">
@@ -946,7 +938,6 @@
       var bioScene = document.getElementById("contactBioScene");
       var bioPill = document.getElementById("contactBioPill");
       var bioTopPill = document.getElementById("contactBioTopPill");
-      var bioReturnPill = document.getElementById("bioReturnPill");
       var navBioLink = document.getElementById("navBioLink");
 
       var activeIdx = 0; // 0 = contact, 1 = bio
@@ -1040,7 +1031,6 @@
 
       if (bioPill) bioPill.addEventListener("click", function () { go(1); });
       if (bioTopPill) bioTopPill.addEventListener("click", function () { go(0); });
-      if (bioReturnPill) bioReturnPill.addEventListener("click", function () { go(0); });
       if (navBioLink) {
         navBioLink.addEventListener("click", function (e) {
           e.preventDefault();
