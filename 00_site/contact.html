@@ -196,6 +196,7 @@
 
     /* Fixed desktop slot matches homepage (ALEC WISDOM + WRITER & DIRECTOR) height */
     .contact-copy {
+      position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -203,6 +204,12 @@
       height: 70px;
       padding-top: 4px;
       overflow: visible;
+    }
+    .contact-email-row {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
     .contact-email {
       display: inline-block;
@@ -217,6 +224,70 @@
       transition: color 0.25s ease;
     }
     .contact-email:hover { color: #ffffff; }
+    .contact-copy-btn {
+      position: absolute;
+      left: calc(100% + 9px);
+      top: 50%;
+      transform: translateY(-50%);
+      appearance: none;
+      background: transparent;
+      border: none;
+      padding: 4px;
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 255, 255, 0.42);
+      cursor: pointer;
+      transition: color 0.2s ease;
+    }
+    .contact-copy-btn:hover,
+    .contact-copy-btn:focus-visible {
+      color: #ffffff;
+      outline: none;
+    }
+    .contact-copy-btn:focus-visible {
+      outline: 1px solid rgba(255, 255, 255, 0.5);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+    .contact-copy-btn svg {
+      width: 13px;
+      height: 13px;
+      display: block;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .contact-copy-btn .icon-check { display: none; }
+    .contact-copy-btn.copied { color: rgba(255, 255, 255, 0.92); }
+    .contact-copy-btn.copied .icon-copy { display: none; }
+    .contact-copy-btn.copied .icon-check { display: block; }
+    .contact-copy-tip {
+      position: absolute;
+      top: calc(100% + 12px);
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: "Times New Roman", Times, serif;
+      font-size: 9px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.56);
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .contact-copy-tip.visible { opacity: 1; }
+    html[data-theme="light"] .contact-copy-btn { color: rgba(20, 18, 14, 0.42); }
+    html[data-theme="light"] .contact-copy-btn:hover,
+    html[data-theme="light"] .contact-copy-btn:focus-visible,
+    html[data-theme="light"] .contact-copy-btn.copied { color: #141311; }
+    html[data-theme="light"] .contact-copy-btn:focus-visible { outline-color: rgba(20, 18, 14, 0.45); }
+    html[data-theme="light"] .contact-copy-tip { color: #5c5952; }
     .contact-lead,
     .contact-location {
       font-family: "Times New Roman", Times, serif;
@@ -276,6 +347,15 @@
         font-size: 0.92rem;
         letter-spacing: 0.05em;
       }
+      .contact-copy-btn {
+        left: calc(100% + 6px);
+        width: 22px;
+        height: 22px;
+      }
+      .contact-copy-btn svg {
+        width: 12px;
+        height: 12px;
+      }
       .contact-lead,
       .contact-location {
         font-size: clamp(12.5px, 1.7vh, 15px);
@@ -326,9 +406,21 @@
         </div>
       </div>
       <div class="contact-copy">
-        <a class="contact-email" href="mailto:alec@monosprosmonon.com">alec@monosprosmonon.com</a>
+        <div class="contact-email-row">
+          <a class="contact-email" href="mailto:alec@monosprosmonon.com">alec@monosprosmonon.com</a>
+          <button type="button" class="contact-copy-btn" id="copyEmailBtn" aria-label="Copy email address" title="Copy email">
+            <svg class="icon-copy" viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="5.5" y="5.5" width="8" height="8" rx="1.2"/>
+              <path d="M10.5 5.5V3.7A1.2 1.2 0 0 0 9.3 2.5H3.7A1.2 1.2 0 0 0 2.5 3.7v5.6a1.2 1.2 0 0 0 1.2 1.2h1.8"/>
+            </svg>
+            <svg class="icon-check" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M3.2 8.4L6.6 11.8L12.8 4.4"/>
+            </svg>
+          </button>
+        </div>
         <p class="contact-lead">Available for representation inquiries</p>
         <p class="contact-location">Fort Worth, Texas</p>
+        <span class="contact-copy-tip" id="copyEmailTip" role="status" aria-live="polite">Copied</span>
       </div>
     </div>
   </main>
@@ -359,6 +451,43 @@
       window.addEventListener("load", sizeViewport);
       var img = frame && frame.querySelector("img");
       if (img && !img.complete) img.addEventListener("load", sizeViewport);
+
+      var copyBtn = document.getElementById("copyEmailBtn");
+      var copyTip = document.getElementById("copyEmailTip");
+      var copyTimer = null;
+      if (copyBtn) {
+        copyBtn.addEventListener("click", function () {
+          var email = "alec@monosprosmonon.com";
+          function done() {
+            copyBtn.classList.add("copied");
+            if (copyTip) copyTip.classList.add("visible");
+            copyBtn.setAttribute("aria-label", "Email copied");
+            clearTimeout(copyTimer);
+            copyTimer = setTimeout(function () {
+              copyBtn.classList.remove("copied");
+              if (copyTip) copyTip.classList.remove("visible");
+              copyBtn.setAttribute("aria-label", "Copy email address");
+            }, 1800);
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(email).then(done).catch(fallback);
+          } else {
+            fallback();
+          }
+          function fallback() {
+            var ta = document.createElement("textarea");
+            ta.value = email;
+            ta.setAttribute("readonly", "");
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand("copy"); } catch (_) {}
+            document.body.removeChild(ta);
+            done();
+          }
+        });
+      }
     })();
   </script>
   <script src="/optical-plate.js?v=4" defer></script>
