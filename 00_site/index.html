@@ -3905,8 +3905,8 @@ html.mpm-intro-active body{position:fixed!important;inset:0!important;width:100%
   var nav = document.querySelector('.nav');
   if(nav) nav.id = 'viewerNav';
   var OUT = 420;              /* ghost-out before next appears */
-  var REFRACTORY = 880;       /* min ms between scene changes  */
-  var idx = 0, lastFire = 0;
+  var REFRACTORY = 960;       /* min ms between scene changes  */
+  var idx = 0, lastFire = 0, sceneShownAt = 0;
   var bootPath = location.pathname.replace(/\/$/, '');
   var bootMap = { '/fiction': 1, '/narrative': 1, '/non-fiction': scenes.indexOf(document.getElementById('corpus')), '/henosis': scenes.indexOf(document.getElementById('corpus')) };
   var returnScene = null;
@@ -4007,7 +4007,7 @@ html.mpm-intro-active body{position:fixed!important;inset:0!important;width:100%
     s.src = 'https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js';
     document.head.appendChild(s);
   }
-  function hydrateScene(scene){
+  function hydrateScene(scene, preloadOnly){
     if(!scene) return;
     scene.querySelectorAll('img[data-defer-src]').forEach(function(im){
       if(im.dataset.deferSrcset){
@@ -4017,19 +4017,28 @@ html.mpm-intro-active body{position:fixed!important;inset:0!important;width:100%
       im.src = im.dataset.deferSrc;
       im.removeAttribute('data-defer-src');
     });
-    if(scene.id === 'corpus') loadModelViewer();
+    if(!preloadOnly && scene.id === 'corpus') loadModelViewer();
   }
-  hydrateScene(scenes[idx]);
-  if(idx > 0) hydrateScene(scenes[idx + 1]);
-  else setTimeout(function(){ hydrateScene(scenes[1]); }, 450);
-  if(idx >= 2) loadModelViewer();
+  hydrateScene(scenes[idx], false);
+  if(idx > 0) hydrateScene(scenes[idx + 1], true);
+  else setTimeout(function(){ hydrateScene(scenes[1], true); }, 450);
+  if(idx >= 3) loadModelViewer();
+  var mvWarmTimer = 0;
   var sceneHydrateObs = new MutationObserver(function(muts){
     muts.forEach(function(m){
       if(m.target.classList.contains('scene-on')){
-        hydrateScene(m.target);
+        hydrateScene(m.target, false);
         var si = scenes.indexOf(m.target);
-        if(si >= 1){ setTimeout(function(){ hydrateScene(scenes[si + 1]); }, 460); }
-        if(m.target.id === 'narrative'){ setTimeout(loadModelViewer, 750); }
+        if(si >= 1){ setTimeout(function(){ hydrateScene(scenes[si + 1], true); }, 460); }
+        clearTimeout(mvWarmTimer);
+        if(m.target.id === 'narrative'){
+          mvWarmTimer = setTimeout(function(){
+            if(scenes[idx] && scenes[idx].id === 'narrative'){
+              if(window.requestIdleCallback) requestIdleCallback(loadModelViewer, { timeout: 1200 });
+              else loadModelViewer();
+            }
+          }, 1600);
+        }
       }
     });
   });
@@ -4037,14 +4046,17 @@ html.mpm-intro-active body{position:fixed!important;inset:0!important;width:100%
 
   var sceneTransitionUntil = 0;
   function go(n){
-    if(Date.now()<sceneTransitionUntil || !document.getElementById("opening-study").classList.contains("cleared")) return;
+    var nowGo = Date.now();
+    if(nowGo < sceneTransitionUntil || (sceneShownAt && nowGo - sceneShownAt < 520) || !document.getElementById("opening-study").classList.contains("cleared")) return;
     n = Math.max(0, Math.min(scenes.length-1, n));
     if(n === idx) return;
-    hydrateScene(scenes[n]);
-    setTimeout(function(){ hydrateScene(scenes[n + 1]); hydrateScene(scenes[n - 1]); }, 420);
-    sceneTransitionUntil=Date.now()+REFRACTORY;
+    vAcc = 0;
+    hydrateScene(scenes[n], false);
+    setTimeout(function(){ hydrateScene(scenes[n + 1], true); hydrateScene(scenes[n - 1], true); }, 420);
+    sceneTransitionUntil = nowGo + REFRACTORY;
+    sceneShownAt = nowGo + OUT;
     window.dispatchEvent(new CustomEvent('schematic-step',{detail:{direction:n>idx?1:-1,index:n,target:scenes[n],closing:scenes[n].id==='monos-logo-section'}}));
-    lastFire = Date.now();
+    lastFire = nowGo;
     if (location.pathname !== '/' || location.hash) history.replaceState(null, '', '/');
     var direction = n > idx ? 1 : -1;
     var out = scenes[idx];
@@ -4054,7 +4066,7 @@ html.mpm-intro-active body{position:fixed!important;inset:0!important;width:100%
     setTimeout(function(){ if(!out.classList.contains('scene-on')) out.style.visibility = ''; }, 390);
     idx = n;
     updateHeader();
-    setTimeout(function(){ if(idx === n){scenes[n].classList.add('scene-on');if(scenes[n].id!=='monos-logo-section'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)scenes[n].animate([{translate:'0 '+(direction*8)+'px'},{translate:'0 0'}],{duration:520,easing:'cubic-bezier(.2,.7,.2,1)'});} }, OUT);
+    setTimeout(function(){ if(idx === n){sceneShownAt = Date.now(); scenes[n].classList.add('scene-on');if(scenes[n].id!=='monos-logo-section'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)scenes[n].animate([{translate:'0 '+(direction*8)+'px'},{translate:'0 0'}],{duration:520,easing:'cubic-bezier(.2,.7,.2,1)'});} }, OUT);
     if(nav) nav.classList.toggle('hidden', n > 0);
   }
   function next(){ go(idx+1); } function prev(){ go(idx-1); }
@@ -4113,19 +4125,19 @@ html.mpm-intro-active body{position:fixed!important;inset:0!important;width:100%
     vIdleTimer = setTimeout(function(){ vAcc = 0; }, 200);
 
     if(vLocked){
-      var vUnlock = Math.max(240, REFRACTORY - (now - lastFire));
+      var vUnlock = Math.max(320, REFRACTORY - (now - lastFire));
       clearTimeout(vEndTimer);
       vEndTimer = setTimeout(function(){ vLocked = false; vAcc = 0; vMinTail = Infinity; }, vUnlock);
-      if(dir !== vDir && now - lastFire > 520){
+      if(dir !== vDir && now - lastFire > 560 && (!sceneShownAt || now - sceneShownAt >= 520)){
         vLocked = false; vAcc = 0; vMinTail = Infinity;
-      } else if(now - lastFire > REFRACTORY && abs >= 38 && abs >= vMinTail * 3 + 16){
+      } else if(now - lastFire > REFRACTORY && (!sceneShownAt || now - sceneShownAt >= 520) && abs >= 56 && abs >= vMinTail * 4 + 24){
         vLocked = false; vAcc = 0; vMinTail = Infinity;
       } else {
         if(abs < vMinTail) vMinTail = abs;
         return;
       }
     }
-    if(now - lastFire < REFRACTORY) return;
+    if(now - lastFire < REFRACTORY || (sceneShownAt && now - sceneShownAt < 520)) return;
     if(dir !== vDir){ vAcc = 0; vDir = dir; }
     vAcc += d;
     if(Math.abs(vAcc) >= 58){
@@ -5693,7 +5705,7 @@ nav.nav a, #viewerNav a {
 <!-- Timecode Centered Directly ABOVE Main Nav Pill (Desktop & Mobile) -->
 <div id="plateTimecodeBar" aria-hidden="true">
   <span class="tc-tick"></span>
-  <span class="tc-digits" id="teleTc">01:00:00:00</span>
+  <span class="tc-digits" id="teleTc">00:00:00:00</span>
   <span class="tc-tick"></span>
 </div>
 
@@ -5882,11 +5894,11 @@ nav.nav a, #viewerNav a {
   ];
 
   const SCENE_META = [
-    { num: 1, left: 'vesica',       right: 'spiral' },
-    { num: 2, left: 'squaring',     right: 'metatron' },
-    { num: 3, left: 'deckPair',     right: 'deckPair' },
-    { num: 4, left: 'flowerOfLife', right: 'divineRuler' },
-    { num: 5, left: null,           right: null }
+    { num: 0, left: 'vesica',       right: 'spiral' },
+    { num: 1, left: 'squaring',     right: 'metatron' },
+    { num: 2, left: 'deckPair',     right: 'deckPair' },
+    { num: 3, left: 'flowerOfLife', right: 'divineRuler' },
+    { num: 4, left: null,           right: null }
   ];
 
   const sceneEls = [
@@ -5966,7 +5978,7 @@ nav.nav a, #viewerNav a {
   /* ---- 4. Scene-Indexed 24fps Optical Timecode ---- */
   const t0 = performance.now();
   function tickTimecode() {
-    const reel = pad2((SCENE_META[activeSceneIdx]?.num) || 1);
+    const reel = pad2(SCENE_META[activeSceneIdx]?.num ?? 0);
     if (reduced.matches) {
       teleTc.textContent = `${reel}:00:00:00`;
       return;
@@ -6286,14 +6298,14 @@ html[data-theme="light"] #opVernier { color: #141311; }
     }).observe(introEl, { attributes: true, attributeFilter: ['class'] });
   }
 
-  /* ---- 2. Calibrated optical-plate vernier rails (01–04) ---- */
+  /* ---- 2. Calibrated optical-plate vernier rails (00–03) ---- */
   const vernier = document.createElement('div');
   vernier.id = 'opVernier';
   vernier.setAttribute('aria-hidden', 'true');
   vernier.innerHTML =
     '<div class="v-rail left">' +
       '<svg class="v-ticks" id="opTicksLeft" viewBox="0 0 44 340" preserveAspectRatio="none"></svg>' +
-      '<div class="v-cursor" id="opCursorLeft"><span class="v-pointer"></span><span class="v-diamond"></span><span class="v-num" id="opVernierNum">01</span></div>' +
+      '<div class="v-cursor" id="opCursorLeft"><span class="v-pointer"></span><span class="v-diamond"></span><span class="v-num" id="opVernierNum">00</span></div>' +
     '</div>' +
     '<div class="v-rail right">' +
       '<svg class="v-ticks" id="opTicksRight" viewBox="0 0 44 340" preserveAspectRatio="none"></svg>' +
@@ -6347,7 +6359,7 @@ html[data-theme="light"] #opVernier { color: #141311; }
     const clampedY = Math.max(0, Math.min(railH, baseY + (idx === 2 ? deckOffset : 0)));
     document.getElementById('opCursorLeft').style.setProperty('--v-y', `${clampedY.toFixed(1)}px`);
     document.getElementById('opCursorRight').style.setProperty('--v-y', `${clampedY.toFixed(1)}px`);
-    document.getElementById('opVernierNum').textContent = String(idx + 1).padStart(2, '0');
+    document.getElementById('opVernierNum').textContent = String(idx).padStart(2, '0');
 
     if (pulse) {
       const plate = document.getElementById('optical-plate');

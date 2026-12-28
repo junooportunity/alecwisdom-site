@@ -514,10 +514,13 @@
   let activeIdx = 0;
   let flankTimer = null;
 
-  /* ---- Skip opening intro when navigating from subpage nav pills to homepage scenes ---- */
+  /* ---- Skip opening intro & clear stale feature return state on subpage nav clicks ---- */
   document.querySelectorAll('#viewerNav a[href^="/"]').forEach((a) => {
     a.addEventListener('click', () => {
-      try { sessionStorage.setItem('aw_skip_intro', '1'); } catch (_) {}
+      try {
+        sessionStorage.setItem('aw_skip_intro', '1');
+        sessionStorage.removeItem('aw_return_scene');
+      } catch (_) {}
     });
   });
 

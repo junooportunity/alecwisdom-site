@@ -876,7 +876,7 @@
       function go(nextIdx, instant) {
         if (nextIdx === activeIdx) return;
         if (!instant && Date.now() < transitionUntil) return;
-        transitionUntil = Date.now() + REFRACTORY;
+        if (!instant) transitionUntil = Date.now() + REFRACTORY;
         var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         var outEl = activeIdx === 0 ? contactScene : bioScene;
         var inEl = nextIdx === 0 ? contactScene : bioScene;
@@ -998,7 +998,7 @@
       }
     })();
   </script>
-  <script src="/optical-plate.js?v=12" defer></script>
+  <script src="/optical-plate.js?v=13" defer></script>
   <script src="/site.js" defer></script>
 </body>
 </html>
