@@ -215,8 +215,95 @@
   @media (prefers-reduced-motion: reduce) {
     #optical-plate .flank { display: none !important; }
   }
+  /* Subtle 24fps canvas grain (zero-readback alpha tile behind content) */
+  #opGrainLayer {
+    position: fixed;
+    inset: -160px;
+    z-index: 0;
+    pointer-events: none;
+    background-repeat: repeat;
+    background-size: 384px 384px;
+    opacity: 0.13;
+    transition: opacity 0.45s ease;
+    will-change: transform;
+    contain: strict;
+  }
+  html[data-theme="light"] #opGrainLayer { opacity: 0.18; }
+  @media (prefers-reduced-motion: reduce) {
+    #opGrainLayer { opacity: 0.08; }
+  }
+
+  /* Calibrated optical-plate vernier rails (multi-scene desktop pages) */
+  #opVernier {
+    position: fixed;
+    inset: 0;
+    z-index: 7;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    color: #ffffff;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #opVernier.ready { opacity: 1; }
+  #opVernier.muted { opacity: 0 !important; }
+  html[data-theme="light"] #opVernier { color: #141311; }
+  #opVernier .v-rail {
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+    height: min(340px, 38vh);
+    width: 44px;
+  }
+  #opVernier .v-rail.left  { left: 24px; }
+  #opVernier .v-rail.right { right: 24px; }
+  #opVernier .v-ticks {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: none;
+    stroke: currentColor;
+  }
+  #opVernier .v-tick-minor { stroke-width: 0.55; opacity: 0.16; vector-effect: non-scaling-stroke; }
+  #opVernier .v-tick-major { stroke-width: 0.7; opacity: 0.30; vector-effect: non-scaling-stroke; }
+  #opVernier .v-cursor {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 0;
+    transform: translate3d(0, var(--v-y, 0px), 0);
+    transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #opVernier .v-rail.left .v-pointer {
+    position: absolute; left: 0; top: -0.5px; width: 14px; height: 1px; background: currentColor; opacity: 0.62;
+  }
+  #opVernier .v-rail.left .v-diamond {
+    position: absolute; left: 16px; top: -2px; width: 4px; height: 4px; border: 0.75px solid currentColor; transform: rotate(45deg); opacity: 0.55;
+  }
+  #opVernier .v-rail.left .v-num {
+    position: absolute; left: 25px; top: -5px; font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 8.5px; letter-spacing: 0.14em; font-variant-numeric: tabular-nums; opacity: 0.42; line-height: 1;
+  }
+  #opVernier .v-rail.right .v-pointer {
+    position: absolute; right: 0; top: -0.5px; width: 14px; height: 1px; background: currentColor; opacity: 0.62;
+  }
+  #opVernier .v-rail.right .v-diamond {
+    position: absolute; right: 16px; top: -2px; width: 4px; height: 4px; border: 0.75px solid currentColor; transform: rotate(45deg); opacity: 0.55;
+  }
+  html.op-has-vernier #optical-plate .perim-tick { opacity: 0 !important; }
+  #optical-plate.op-pulse .perim-cross { animation: opCrossPulse 0.65s ease-out; }
+  @keyframes opCrossPulse {
+    0%   { opacity: 0.25; }
+    28%  { opacity: 0.52; }
+    100% { opacity: 0.25; }
+  }
+  @media (max-width: 820px), ((pointer: coarse) and (max-height: 500px)) {
+    #opVernier { display: none !important; }
+  }
   @media print {
-    #optical-plate, #plateTimecodeBar { display: none !important; }
+    #optical-plate, #plateTimecodeBar, #opGrainLayer, #opVernier { display: none !important; }
   }
   `;
   document.head.appendChild(style);
@@ -430,17 +517,138 @@
     }
   }
 
-  /* ==================== SCENE DETECTION & TRANSIENT FLANKS ==================== */
+  /* ==================== SCENE DETECTION & CALIBRATED VERNIER ==================== */
   const sceneEls = (() => {
-    const film = Array.from(document.querySelectorAll('.film-scene'));
+    const film = Array.from(document.querySelectorAll('.film-scene, #credits, .film-return-home'));
     if (film.length) return film;
     const feat = Array.from(document.querySelectorAll('main > section.feature-page'));
     if (feat.length) return feat;
     return [];
   })();
+  const vernierScenes = sceneEls.filter((el) => !el.classList.contains('epk-return-home') && !el.classList.contains('film-return-home') && el.id !== 'monos-logo-section');
 
   let activeIdx = 0;
   let flankTimer = null;
+
+  /* ---- Subtle 24fps Silver-Halide Canvas Grain ---- */
+  const grainEl = document.createElement('div');
+  grainEl.id = 'opGrainLayer';
+  grainEl.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(grainEl);
+  (() => {
+    try {
+      const small = document.createElement('canvas');
+      small.width = 216;
+      small.height = 216;
+      const sctx = small.getContext('2d');
+      const img = sctx.createImageData(216, 216);
+      const d = img.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const g = (Math.random() + Math.random() + Math.random() - 1.5);
+        const lum = g >= 0 ? 245 : 10;
+        const alpha = Math.min(48, Math.round(Math.abs(g) * 28));
+        d[i] = lum; d[i + 1] = lum; d[i + 2] = lum; d[i + 3] = alpha;
+      }
+      sctx.putImageData(img, 0, 0);
+      const out = document.createElement('canvas');
+      out.width = 384;
+      out.height = 384;
+      const octx = out.getContext('2d');
+      octx.imageSmoothingEnabled = true;
+      octx.imageSmoothingQuality = 'high';
+      octx.drawImage(small, 0, 0, 384, 384);
+      if (out.toBlob) {
+        out.toBlob((blob) => {
+          if (blob) grainEl.style.backgroundImage = `url("${URL.createObjectURL(blob)}")`;
+        }, 'image/png');
+      } else {
+        grainEl.style.backgroundImage = `url("${out.toDataURL('image/png')}")`;
+      }
+      const steps = [
+        [-97, -53], [61, -113], [-31, 89], [107, 29],
+        [-127, 43], [19, -71], [83, 101], [-67, -19],
+        [47, -127], [-11, 67], [113, -37], [-89, 107]
+      ];
+      let step = 0, lastTs = 0;
+      const interval = 1000 / 24;
+      function tickGrain(ts) {
+        if (!reduced.matches && document.visibilityState === 'visible') {
+          if (ts - lastTs >= interval) {
+            lastTs = ts;
+            step = (step + 1) % steps.length;
+            const [ox, oy] = steps[step];
+            grainEl.style.transform = `translate3d(${ox}px, ${oy}px, 0)`;
+          }
+        }
+        requestAnimationFrame(tickGrain);
+      }
+      if (!reduced.matches) requestAnimationFrame(tickGrain);
+    } catch (_) {}
+  })();
+
+  /* ---- Calibrated Optical-Plate Vernier (Multi-scene desktop pages) ---- */
+  let vernierEl = null;
+  let vernierLeftCursor = null;
+  let vernierRightCursor = null;
+  let vernierNumEl = null;
+  if (vernierScenes.length > 1) {
+    root.classList.add('op-has-vernier');
+    vernierEl = document.createElement('div');
+    vernierEl.id = 'opVernier';
+    vernierEl.setAttribute('aria-hidden', 'true');
+    vernierEl.innerHTML =
+      '<div class="v-rail left">' +
+        '<svg class="v-ticks" id="opTicksLeft" viewBox="0 0 44 340" preserveAspectRatio="none"></svg>' +
+        '<div class="v-cursor" id="opCursorLeft"><span class="v-pointer"></span><span class="v-diamond"></span><span class="v-num" id="opVernierNum">01</span></div>' +
+      '</div>' +
+      '<div class="v-rail right">' +
+        '<svg class="v-ticks" id="opTicksRight" viewBox="0 0 44 340" preserveAspectRatio="none"></svg>' +
+        '<div class="v-cursor" id="opCursorRight"><span class="v-pointer"></span><span class="v-diamond"></span></div>' +
+      '</div>';
+    document.body.appendChild(vernierEl);
+    vernierLeftCursor = document.getElementById('opCursorLeft');
+    vernierRightCursor = document.getElementById('opCursorRight');
+    vernierNumEl = document.getElementById('opVernierNum');
+
+    const stops = vernierScenes.length;
+    const sub = stops <= 5 ? 4 : 3;
+    const total = (stops - 1) * sub;
+    let lp = '', rp = '';
+    for (let i = 0; i <= total; i++) {
+      const y = ((i / total) * 340).toFixed(1);
+      const major = i % sub === 0;
+      const len = major ? 8 : 3.5;
+      const cls = major ? 'v-tick-major' : 'v-tick-minor';
+      lp += `<path class="${cls}" d="M0 ${y} H${len}"/>`;
+      rp += `<path class="${cls}" d="M${44 - len} ${y} H44"/>`;
+    }
+    document.getElementById('opTicksLeft').innerHTML = lp;
+    document.getElementById('opTicksRight').innerHTML = rp;
+  }
+
+  function updateVernier(pulse) {
+    if (!vernierEl) return;
+    const activeEl = sceneEls[activeIdx] || null;
+    const vIdx = activeEl ? vernierScenes.indexOf(activeEl) : -1;
+    const modalOpen = !!document.querySelector('.film-modal.active, .video-modal.active, #btsVideoModal.active, dialog[open]');
+    const muted = vIdx < 0 || modalOpen || plate.classList.contains('plate-muted');
+    vernierEl.classList.toggle('ready', plate.classList.contains('plate-ready'));
+    vernierEl.classList.toggle('muted', muted);
+    if (vIdx < 0) return;
+
+    const rail = vernierEl.querySelector('.v-rail.left');
+    const railH = rail ? rail.getBoundingClientRect().height : 340;
+    const y = vernierScenes.length > 1 ? (vIdx / (vernierScenes.length - 1)) * railH : 0;
+    vernierLeftCursor.style.setProperty('--v-y', `${y.toFixed(1)}px`);
+    vernierRightCursor.style.setProperty('--v-y', `${y.toFixed(1)}px`);
+    vernierNumEl.textContent = pad2(vIdx + 1);
+
+    if (pulse) {
+      plate.classList.remove('op-pulse');
+      void plate.offsetWidth;
+      plate.classList.add('op-pulse');
+    }
+  }
 
   function isWideScene(sceneEl) {
     if (!sceneEl) return false;
@@ -453,7 +661,7 @@
 
   function isClosingScene(sceneEl) {
     if (!sceneEl) return false;
-    return sceneEl.classList.contains('epk-return-home') || sceneEl.id === 'monos-logo-section';
+    return sceneEl.classList.contains('epk-return-home') || sceneEl.classList.contains('film-return-home') || sceneEl.id === 'monos-logo-section';
   }
 
   function playFlanksFor() {
@@ -477,12 +685,14 @@
     const muted = isClosingScene(activeEl) || modalOpen;
     plate.classList.toggle('plate-muted', muted);
     tcBar.classList.toggle('muted', muted);
+    updateVernier(false);
   }
 
   function onSceneChange(nextIdx) {
     if (nextIdx < 0 || nextIdx === activeIdx) return;
     activeIdx = nextIdx;
     syncMute();
+    updateVernier(true);
     if (!plate.classList.contains('plate-muted')) {
       playFlanksFor(activeIdx);
     }
@@ -556,6 +766,7 @@
     syncMute();
     plate.classList.add('plate-ready');
     tcBar.classList.add('ready');
+    updateVernier(false);
     if (!revealed) {
       revealed = true;
       playFlanksFor(activeIdx);
@@ -570,6 +781,7 @@
   function refreshLayout() {
     renderPerimeter();
     positionTimecode();
+    updateVernier(false);
   }
   window.addEventListener('resize', refreshLayout);
   window.addEventListener('load', () => { refreshLayout(); revealPlate(); });

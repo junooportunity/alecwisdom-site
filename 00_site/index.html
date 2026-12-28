@@ -2,7 +2,7 @@
 <!-- CACHE BUST v4.0 - 2026-01-16-1947 -->
 <html lang="en">
 <head>
-  <script src="/theme.js?v=14"></script>
+  <script src="/theme.js?v=15"></script>
     <style>html:not([data-theme="light"]){background:#080808}html[data-theme="light"]{background:#f4f1ea}html.mpm-boot body> :not(#opening-study){visibility:hidden!important}html.mpm-boot #opening-study{visibility:visible}</style>
     <script>document.documentElement.classList.add('mpm-boot');</script>
     <meta charset="UTF-8">
@@ -4677,7 +4677,7 @@ const frame=layer.querySelector('.sacred-framework'),hole=layer.querySelector('#
 }
 if(footerLogo){new ResizeObserver(matchFooterLogo).observe(footerLogo);footerLogo.addEventListener('load',matchFooterLogo);}
 window.addEventListener('resize',matchFooterLogo);matchFooterLogo();
-function end(){document.documentElement.classList.remove('mpm-boot');if(document.documentElement.classList.contains('closing-pending')){clearTimeout(timer);clearTimeout(artTimer);clearTimeout(contractTimer);clearTimeout(videoTimeout);layer.querySelector('.mobile-intro-video').pause();layer.classList.add('art-cleared','cleared','closing-settled');layer.inert=false;finalLink.tabIndex=0;document.documentElement.classList.add('closing-settled');document.documentElement.classList.remove('closing-pending');return;}clearTimeout(videoTimeout);const video=layer.querySelector('.mobile-intro-video');if(video)video.pause();clearTimeout(timer);clearTimeout(artTimer);clearTimeout(contractTimer);layer.classList.add('cleared');layer.inert=true;setTimeout(unlock,matchMedia('(prefers-reduced-motion: reduce)').matches?0:720);}
+function end(){document.documentElement.classList.remove('mpm-boot');if(document.documentElement.classList.contains('closing-pending')){clearTimeout(timer);clearTimeout(artTimer);clearTimeout(contractTimer);clearTimeout(videoTimeout);layer.querySelector('.mobile-intro-video').pause();layer.classList.add('art-cleared','cleared','closing-settled');layer.inert=false;finalLink.tabIndex=0;document.documentElement.classList.add('closing-settled');document.documentElement.classList.remove('closing-pending');return;}clearTimeout(videoTimeout);const video=layer.querySelector('.mobile-intro-video');if(video)video.pause();clearTimeout(timer);clearTimeout(artTimer);clearTimeout(contractTimer);const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;if(!reduced&&!skipIntro){layer.classList.add('ms-fading');setTimeout(()=>layer.classList.remove('ms-fading'),740);}layer.classList.add('cleared');layer.inert=true;setTimeout(unlock,reduced?0:720);}
 function play(){matchFooterLogo();clearTimeout(timer);layer.inert=false;layer.classList.remove('cleared','run','art-cleared','contracting','art-finished');void layer.offsetWidth;clearTimeout(artTimer);clearTimeout(contractTimer);const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;if(!reduced&&!layer.classList.contains('video-mode')){contractTimer=setTimeout(()=>layer.classList.add('contracting'),1100);}if(!reduced)artTimer=setTimeout(()=>layer.classList.add('art-cleared'),2300);timer=setTimeout(end,reduced?450:(layer.classList.contains('closing-sequence')?2300:2950));layer.classList.add('run');}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!layer.classList.contains('cleared')){e.stopImmediatePropagation();end();}},true);function start(){
  document.documentElement.classList.remove('mpm-boot');
@@ -6071,5 +6071,358 @@ html[data-theme="light"] .bio-extended a.bio-inline-link:hover {
   }
 }
 </style>
+<style id="living-motion-style">
+/* Smooth opening-to-portrait cross-dissolve matching scroll scene transitions */
+html #opening-study.cleared.ms-fading:not(.closing-settled) {
+  display: grid !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition: opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.72s !important;
+}
+html.ms-intro-hold #bio-section {
+  opacity: 0 !important;
+  filter: blur(6px) !important;
+  transform: translateY(10px) !important;
+  transition: none !important;
+}
+html.ms-intro-revealing #bio-section {
+  opacity: 1 !important;
+  filter: blur(0) !important;
+  transform: translateY(0) !important;
+  transition:
+    opacity 0.65s cubic-bezier(0, 0, 0.2, 1),
+    filter 0.65s cubic-bezier(0, 0, 0.2, 1),
+    transform 0.68s cubic-bezier(0.2, 0.7, 0.2, 1) !important;
+}
+html.ms-intro-hold #viewerNav {
+  opacity: 0 !important;
+  transition: none !important;
+}
+html.ms-intro-revealing #viewerNav {
+  opacity: 1 !important;
+  transition: opacity 0.6s ease-out 0.12s !important;
+}
+
+/* Subtle 24fps monochrome silver-halide canvas grain (behind .content, zero grade shift) */
+#opGrainLayer {
+  position: fixed;
+  inset: -160px;
+  z-index: 1;
+  pointer-events: none;
+  background-repeat: repeat;
+  background-size: 384px 384px;
+  opacity: 0.13;
+  transition: opacity 0.45s ease;
+  will-change: transform;
+  contain: strict;
+}
+html[data-theme="light"] #opGrainLayer { opacity: 0.18; }
+html.ms-intro-hold #opGrainLayer { opacity: 0 !important; }
+@media (prefers-reduced-motion: reduce) {
+  #opGrainLayer { opacity: 0.08; }
+}
+
+/* Calibrated optical-plate vernier rails (desktop) */
+#opVernier {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  color: #ffffff;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#opVernier.ready { opacity: 1; }
+#opVernier.muted { opacity: 0 !important; }
+html[data-theme="light"] #opVernier { color: #141311; }
+#opVernier .v-rail {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  height: min(340px, 38vh);
+  width: 44px;
+}
+#opVernier .v-rail.left  { left: 24px; }
+#opVernier .v-rail.right { right: 24px; }
+#opVernier .v-ticks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+}
+#opVernier .v-tick-minor { stroke-width: 0.55; opacity: 0.16; vector-effect: non-scaling-stroke; }
+#opVernier .v-tick-major { stroke-width: 0.7; opacity: 0.30; vector-effect: non-scaling-stroke; }
+#opVernier .v-cursor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0;
+  transform: translate3d(0, var(--v-y, 0px), 0);
+  transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#opVernier .v-rail.left .v-pointer {
+  position: absolute; left: 0; top: -0.5px; width: 14px; height: 1px; background: currentColor; opacity: 0.62;
+}
+#opVernier .v-rail.left .v-diamond {
+  position: absolute; left: 16px; top: -2px; width: 4px; height: 4px; border: 0.75px solid currentColor; transform: rotate(45deg); opacity: 0.55;
+}
+#opVernier .v-rail.left .v-num {
+  position: absolute; left: 25px; top: -5px; font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 8.5px; letter-spacing: 0.14em; font-variant-numeric: tabular-nums; opacity: 0.42; line-height: 1;
+}
+#opVernier .v-rail.right .v-pointer {
+  position: absolute; right: 0; top: -0.5px; width: 14px; height: 1px; background: currentColor; opacity: 0.62;
+}
+#opVernier .v-rail.right .v-diamond {
+  position: absolute; right: 16px; top: -2px; width: 4px; height: 4px; border: 0.75px solid currentColor; transform: rotate(45deg); opacity: 0.55;
+}
+#optical-plate .perim-tick { opacity: 0 !important; }
+#optical-plate.op-pulse .perim-cross { animation: opCrossPulse 0.65s ease-out; }
+@keyframes opCrossPulse {
+  0%   { opacity: 0.25; }
+  28%  { opacity: 0.52; }
+  100% { opacity: 0.25; }
+}
+@media (max-width: 820px), ((pointer: coarse) and (max-height: 500px)) {
+  #opVernier { display: none !important; }
+}
+@media print {
+  #opGrainLayer, #opVernier { display: none !important; }
+}
+</style>
+<script id="living-motion-script">
+(() => {
+  const root = document.documentElement;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const introEl = document.getElementById('opening-study');
+
+  /* ---- 1. Smooth portrait reveal after MPM opening ---- */
+  function triggerPortraitReveal() {
+    root.classList.remove('ms-intro-hold');
+    root.classList.add('ms-intro-revealing');
+    setTimeout(() => root.classList.remove('ms-intro-revealing'), 850);
+  }
+  if (introEl && !reduced.matches) {
+    if (!introEl.classList.contains('cleared')) root.classList.add('ms-intro-hold');
+    let wasCleared = introEl.classList.contains('cleared');
+    new MutationObserver(() => {
+      const isCleared = introEl.classList.contains('cleared');
+      if (!wasCleared && isCleared && !introEl.classList.contains('closing-settled')) {
+        setTimeout(triggerPortraitReveal, 160);
+      } else if (wasCleared && !isCleared && !introEl.classList.contains('closing-sequence')) {
+        root.classList.add('ms-intro-hold');
+        root.classList.remove('ms-intro-revealing');
+      }
+      wasCleared = isCleared;
+    }).observe(introEl, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  /* ---- 2. Subtle 24fps monochrome silver-halide canvas grain ---- */
+  const grainEl = document.createElement('div');
+  grainEl.id = 'opGrainLayer';
+  grainEl.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(grainEl);
+  try {
+    const small = document.createElement('canvas');
+    small.width = 216;
+    small.height = 216;
+    const sctx = small.getContext('2d');
+    const img = sctx.createImageData(216, 216);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const g = (Math.random() + Math.random() + Math.random() - 1.5);
+      const lum = g >= 0 ? 245 : 10;
+      const alpha = Math.min(48, Math.round(Math.abs(g) * 28));
+      d[i] = lum; d[i + 1] = lum; d[i + 2] = lum; d[i + 3] = alpha;
+    }
+    sctx.putImageData(img, 0, 0);
+    const out = document.createElement('canvas');
+    out.width = 384;
+    out.height = 384;
+    const octx = out.getContext('2d');
+    octx.imageSmoothingEnabled = true;
+    octx.imageSmoothingQuality = 'high';
+    octx.drawImage(small, 0, 0, 384, 384);
+    if (out.toBlob) {
+      out.toBlob((blob) => {
+        if (blob) grainEl.style.backgroundImage = `url("${URL.createObjectURL(blob)}")`;
+      }, 'image/png');
+    } else {
+      grainEl.style.backgroundImage = `url("${out.toDataURL('image/png')}")`;
+    }
+    const steps = [
+      [-97, -53], [61, -113], [-31, 89], [107, 29],
+      [-127, 43], [19, -71], [83, 101], [-67, -19],
+      [47, -127], [-11, 67], [113, -37], [-89, 107]
+    ];
+    let step = 0, lastTs = 0;
+    const interval = 1000 / 24;
+    function tickGrain(ts) {
+      const introRunning = introEl && !introEl.classList.contains('cleared');
+      if (!reduced.matches && !introRunning && document.visibilityState === 'visible') {
+        if (ts - lastTs >= interval) {
+          lastTs = ts;
+          step = (step + 1) % steps.length;
+          const [ox, oy] = steps[step];
+          grainEl.style.transform = `translate3d(${ox}px, ${oy}px, 0)`;
+        }
+      }
+      requestAnimationFrame(tickGrain);
+    }
+    if (!reduced.matches) requestAnimationFrame(tickGrain);
+  } catch (_) {}
+
+  /* ---- 3. Calibrated optical-plate vernier rails (01–05) ---- */
+  const vernier = document.createElement('div');
+  vernier.id = 'opVernier';
+  vernier.setAttribute('aria-hidden', 'true');
+  vernier.innerHTML =
+    '<div class="v-rail left">' +
+      '<svg class="v-ticks" id="opTicksLeft" viewBox="0 0 44 340" preserveAspectRatio="none"></svg>' +
+      '<div class="v-cursor" id="opCursorLeft"><span class="v-pointer"></span><span class="v-diamond"></span><span class="v-num" id="opVernierNum">01</span></div>' +
+    '</div>' +
+    '<div class="v-rail right">' +
+      '<svg class="v-ticks" id="opTicksRight" viewBox="0 0 44 340" preserveAspectRatio="none"></svg>' +
+      '<div class="v-cursor" id="opCursorRight"><span class="v-pointer"></span><span class="v-diamond"></span></div>' +
+    '</div>';
+  document.body.appendChild(vernier);
+
+  (() => {
+    const total = 16;
+    let lp = '', rp = '';
+    for (let i = 0; i <= total; i++) {
+      const y = ((i / total) * 340).toFixed(1);
+      const major = i % 4 === 0;
+      const len = major ? 8 : 3.5;
+      const cls = major ? 'v-tick-major' : 'v-tick-minor';
+      lp += `<path class="${cls}" d="M0 ${y} H${len}"/>`;
+      rp += `<path class="${cls}" d="M${44 - len} ${y} H44"/>`;
+    }
+    document.getElementById('opTicksLeft').innerHTML = lp;
+    document.getElementById('opTicksRight').innerHTML = rp;
+  })();
+
+  const SCENE_ORDER = ['bio-section', 'bio-content', 'unsaying', 'narrative', 'corpus'];
+  let activeSceneIdx = 0;
+  let deckOffset = 0;
+  function indexForNode(el) {
+    if (!el) return null;
+    if (el.id === 'monos-logo-section' || el.id === 'archive') return -1;
+    if (el.classList.contains('bio-content')) return 1;
+    const i = SCENE_ORDER.indexOf(el.id);
+    return i >= 0 ? i : null;
+  }
+  function currentSceneIndex() {
+    const active = document.querySelector('section.scene-on, .bio-content.scene-on');
+    return active ? indexForNode(active) : null;
+  }
+  function updateVernier(pulse, forcedIdx) {
+    const resolved = forcedIdx !== undefined ? forcedIdx : currentSceneIndex();
+    const introActive = introEl && !introEl.classList.contains('cleared');
+    const modalOn = !!document.querySelector('.film-modal.active, .video-modal.active');
+    const idx = resolved === null ? activeSceneIdx : resolved;
+    const muted = introActive || modalOn || idx < 0;
+
+    vernier.classList.toggle('ready', !introActive);
+    vernier.classList.toggle('muted', muted);
+    if (idx < 0) { activeSceneIdx = idx; return; }
+
+    activeSceneIdx = idx;
+    const rail = vernier.querySelector('.v-rail.left');
+    const railH = rail ? rail.getBoundingClientRect().height : 340;
+    const baseY = (idx / 4) * railH;
+    const clampedY = Math.max(0, Math.min(railH, baseY + (idx === 3 ? deckOffset : 0)));
+    document.getElementById('opCursorLeft').style.setProperty('--v-y', `${clampedY.toFixed(1)}px`);
+    document.getElementById('opCursorRight').style.setProperty('--v-y', `${clampedY.toFixed(1)}px`);
+    document.getElementById('opVernierNum').textContent = String(idx + 1).padStart(2, '0');
+
+    if (pulse) {
+      const plate = document.getElementById('optical-plate');
+      if (plate) {
+        plate.classList.remove('op-pulse');
+        void plate.offsetWidth;
+        plate.classList.add('op-pulse');
+      }
+    }
+  }
+
+  window.addEventListener('schematic-step', (e) => {
+    const targetIdx = indexForNode(e.detail && e.detail.target);
+    if (targetIdx !== null) updateVernier(targetIdx !== activeSceneIdx && targetIdx >= 0, targetIdx);
+  });
+  const watchEls = [
+    document.getElementById('bio-section'),
+    document.querySelector('.bio-content'),
+    document.getElementById('unsaying'),
+    document.getElementById('narrative'),
+    document.getElementById('corpus'),
+    document.getElementById('monos-logo-section'),
+    introEl
+  ].filter(Boolean);
+  const vObs = new MutationObserver(() => {
+    const nextIdx = currentSceneIndex();
+    if (nextIdx === null) { updateVernier(false, activeSceneIdx); return; }
+    updateVernier(nextIdx !== activeSceneIdx && nextIdx >= 0, nextIdx);
+  });
+  watchEls.forEach((el) => vObs.observe(el, { attributes: true, attributeFilter: ['class'] }));
+
+  const deckCount = document.getElementById('deckCount');
+  if (deckCount) {
+    new MutationObserver(() => {
+      const m = (deckCount.textContent || '').match(/(\d+)\s*\/\s*(\d+)/);
+      if (m) {
+        const cur = Number(m[1]) - 1;
+        const tot = Math.max(1, Number(m[2]) - 1);
+        deckOffset = ((cur / tot) - 0.5) * 18;
+        updateVernier(false, activeSceneIdx);
+      }
+    }).observe(deckCount, { childList: true, characterData: true, subtree: true });
+  }
+  window.addEventListener('resize', () => updateVernier(false, activeSceneIdx));
+  updateVernier(false);
+  setTimeout(() => updateVernier(false), 500);
+
+  /* ---- 4. Autonomous glacial drift on Henōsis 3D book (zero cursor coupling) ---- */
+  const corpus = document.getElementById('corpus');
+  const mv = corpus ? corpus.querySelector('model-viewer') : null;
+  if (mv && !reduced.matches) {
+    const BASE_THETA = -38;
+    const BASE_PHI = 82;
+    const BASE_RADIUS = '0.72m';
+    let userDragging = false;
+    let resumeAt = 0;
+    const tStart = performance.now();
+
+    mv.addEventListener('pointerdown', () => { userDragging = true; });
+    window.addEventListener('pointerup', () => {
+      if (!userDragging) return;
+      userDragging = false;
+      resumeAt = performance.now() + 2600;
+    });
+    function tickBook(now) {
+      if (
+        !reduced.matches &&
+        corpus.classList.contains('scene-on') &&
+        !userDragging &&
+        now >= resumeAt &&
+        document.visibilityState === 'visible'
+      ) {
+        const sec = (now - tStart) / 1000;
+        const theta = BASE_THETA + Math.sin(sec * 0.42) * 5.2 + Math.sin(sec * 0.17) * 1.8;
+        const phi = BASE_PHI + Math.cos(sec * 0.31) * 2.1;
+        mv.setAttribute('camera-orbit', `${theta.toFixed(2)}deg ${phi.toFixed(2)}deg ${BASE_RADIUS}`);
+      }
+      requestAnimationFrame(tickBook);
+    }
+    requestAnimationFrame(tickBook);
+  }
+})();
+</script>
 </body>
 </html>

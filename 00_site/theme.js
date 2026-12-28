@@ -229,7 +229,7 @@ html[data-theme="light"] #awThemeToggle svg {
 }
 
 /* Remove hidden fixed overlays from layout tree so iOS 26 Safari never caches their tint on the status bar */
-#opening-study.cleared:not(.closing-settled),
+#opening-study.cleared:not(.closing-settled):not(.ms-fading),
 #swipe-study:not(.active) {
   display: none !important;
 }
