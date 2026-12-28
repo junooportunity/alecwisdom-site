@@ -30,47 +30,33 @@
   }
 
   let pocketRaf = 0;
+  let pocketClearTimer = 0;
   function refreshSafariPockets(bg, forceCycle) {
     if (!document.body) return;
     cancelAnimationFrame(pocketRaf);
+    clearTimeout(pocketClearTimer);
     const oldTop = document.getElementById('awSafariTopPocket');
     const oldBot = document.getElementById('awSafariBotPocket');
-    if (forceCycle) {
-      if (oldTop) oldTop.remove();
-      if (oldBot) oldBot.remove();
-      pocketRaf = requestAnimationFrame(() => {
-        if (!document.body) return;
-        const t = document.createElement('div');
-        t.id = 'awSafariTopPocket';
-        t.setAttribute('aria-hidden', 'true');
-        t.style.backgroundColor = bg;
-        const b = document.createElement('div');
-        b.id = 'awSafariBotPocket';
-        b.setAttribute('aria-hidden', 'true');
-        b.style.backgroundColor = bg;
-        document.body.appendChild(t);
-        document.body.appendChild(b);
-      });
-      return;
-    }
-    if (!oldTop) {
+    if (oldTop) oldTop.remove();
+    if (oldBot) oldBot.remove();
+    if (!forceCycle) return;
+    pocketRaf = requestAnimationFrame(() => {
+      if (!document.body) return;
       const t = document.createElement('div');
       t.id = 'awSafariTopPocket';
       t.setAttribute('aria-hidden', 'true');
       t.style.backgroundColor = bg;
-      document.body.appendChild(t);
-    } else {
-      oldTop.style.backgroundColor = bg;
-    }
-    if (!oldBot) {
       const b = document.createElement('div');
       b.id = 'awSafariBotPocket';
       b.setAttribute('aria-hidden', 'true');
       b.style.backgroundColor = bg;
+      document.body.appendChild(t);
       document.body.appendChild(b);
-    } else {
-      oldBot.style.backgroundColor = bg;
-    }
+      pocketClearTimer = setTimeout(() => {
+        t.remove();
+        b.remove();
+      }, 120);
+    });
   }
 
   let metaRaf = 0;
@@ -301,6 +287,13 @@ html.aw-grain-root body,
 html.aw-grain-root #awCanvasBackdrop {
   background: transparent !important;
   background-color: transparent !important;
+}
+@media (pointer: coarse) {
+  html.aw-grain-root {
+    min-height: 100lvh !important;
+    height: 100lvh !important;
+    overflow: visible !important;
+  }
 }
 html.aw-grain-root #opGrainLayer {
   display: none !important;
