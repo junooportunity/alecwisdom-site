@@ -50,7 +50,7 @@
     opacity: 0;
     transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1);
     color: #ffffff;
-    font-family: 'Times New Roman', Times, serif;
+    font-family: Georgia, "Times New Roman", serif;
     user-select: none;
     -webkit-user-select: none;
   }
@@ -87,7 +87,7 @@
     left: 50%;
     transform: translate(-50%, -50%);
     z-index: 10002;
-    font-family: 'Times New Roman', Times, serif;
+    font-family: Georgia, "Times New Roman", serif;
     font-size: 9.5px;
     letter-spacing: 0.24em;
     text-transform: uppercase;
@@ -114,7 +114,7 @@
     line-height: 1;
     opacity: 0;
     transition: opacity 0.85s ease;
-    font-family: 'Times New Roman', Times, serif;
+    font-family: Georgia, "Times New Roman", serif;
     user-select: none;
     -webkit-user-select: none;
   }
@@ -177,7 +177,7 @@
     100% { stroke-dashoffset: -1.02; }
   }
   #optical-plate .flank-caption {
-    font-family: 'Times New Roman', Times, serif;
+    font-family: Georgia, "Times New Roman", serif;
     font-size: 9px;
     letter-spacing: 0.24em;
     text-transform: uppercase;
@@ -215,7 +215,7 @@
   @media (prefers-reduced-motion: reduce) {
     #optical-plate .flank { display: none !important; }
   }
-  /* Subtle 24fps canvas grain (zero-readback alpha tile behind content) */
+  /* 35mm 24fps canvas grain (zero-readback alpha tile behind content) */
   #opGrainLayer {
     position: fixed;
     inset: -160px;
@@ -223,14 +223,14 @@
     pointer-events: none;
     background-repeat: repeat;
     background-size: 384px 384px;
-    opacity: 0.13;
+    opacity: 0.25;
     transition: opacity 0.45s ease;
     will-change: transform;
     contain: strict;
   }
-  html[data-theme="light"] #opGrainLayer { opacity: 0.18; }
+  html[data-theme="light"] #opGrainLayer { opacity: 0.34; }
   @media (prefers-reduced-motion: reduce) {
-    #opGrainLayer { opacity: 0.08; }
+    #opGrainLayer { opacity: 0.12; }
   }
 
   /* Calibrated optical-plate vernier rails (multi-scene desktop pages) */
@@ -535,7 +535,7 @@
   grainEl.id = 'opGrainLayer';
   grainEl.setAttribute('aria-hidden', 'true');
   document.body.appendChild(grainEl);
-  (() => {
+  function initGrain() {
     try {
       const small = document.createElement('canvas');
       small.width = 216;
@@ -584,7 +584,9 @@
       }
       if (!reduced.matches) requestAnimationFrame(tickGrain);
     } catch (_) {}
-  })();
+  }
+  if ('requestIdleCallback' in window) requestIdleCallback(initGrain, { timeout: 600 });
+  else setTimeout(initGrain, 120);
 
   /* ---- Calibrated Optical-Plate Vernier (Multi-scene desktop pages) ---- */
   let vernierEl = null;

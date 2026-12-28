@@ -689,13 +689,13 @@ html[data-theme="light"] #credits .credits-ctrl-btn svg {
 }
 
 /* ---------- Transparent Glass Containers (Exact 1:1 Size, Shape & Padding as Dark Mode, Zero Artificial White) ---------- */
-html[data-theme="light"] .glass-frame:not(.epk-link):not(.hero-screener):not(#screenerRequestTrigger),
+html[data-theme="light"] .glass-frame:not(.epk-link):not(.hero-screener),
 html[data-theme="light"] .poster-frame,
 html[data-theme="light"] .poster-glass-frame {
   background: transparent !important;
   box-shadow: none !important;
 }
-html[data-theme="light"] .glass-frame:not(.epk-link):not(.hero-screener):not(#screenerRequestTrigger)::before,
+html[data-theme="light"] .glass-frame:not(.epk-link):not(.hero-screener)::before,
 html[data-theme="light"] .poster-frame::before,
 html[data-theme="light"] .poster-glass-frame::before {
   background: transparent !important;
@@ -705,7 +705,7 @@ html[data-theme="light"] .poster-glass-frame::before {
 }
 /* Mobile/touch fallback (where ::before is hidden in base CSS) — exact same 0.5px transparent outline as dark mode */
 @media (hover: none), (pointer: coarse) {
-  html[data-theme="light"] .glass-frame:not(.epk-link):not(.hero-screener):not(#screenerRequestTrigger),
+  html[data-theme="light"] .glass-frame:not(.epk-link):not(.hero-screener),
   html[data-theme="light"] .poster-frame,
   html[data-theme="light"] .poster-glass-frame,
   html[data-theme="light"] .mscene .poster-glass-frame,
@@ -715,7 +715,7 @@ html[data-theme="light"] .poster-glass-frame::before {
     box-shadow: none !important;
   }
 }
-html[data-theme="light"] body.is-mobile-webkit .glass-frame:not(.epk-link):not(.hero-screener):not(#screenerRequestTrigger),
+html[data-theme="light"] body.is-mobile-webkit .glass-frame:not(.epk-link):not(.hero-screener),
 html[data-theme="light"] .mscene .poster-glass-frame,
 html[data-theme="light"] #unsaying .poster-glass-frame,
 html[data-theme="light"].film-fixed body main #stills .stills-frame,
@@ -764,8 +764,10 @@ html[data-theme="light"] .poster-deck .deck-card {
   background: transparent !important;
   box-shadow: none !important;
 }
-html[data-theme="light"] .poster-deck .deck-card .poster-glass-frame {
+html[data-theme="light"] .poster-deck .deck-card .poster-glass-frame,
+html[data-theme="light"] body.is-mobile-webkit .poster-deck .deck-card .poster-glass-frame {
   background: #f4f1ea !important;
+  background-color: #f4f1ea !important;
   box-shadow: none !important;
 }
 html[data-theme="light"] .poster-deck .deck-card .poster-glass-frame::before {

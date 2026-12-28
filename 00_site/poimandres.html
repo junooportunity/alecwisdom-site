@@ -1,7 +1,7 @@
 <!doctype html>
 <html class="feature-fixed" lang="en">
 <head>
-  <script src="/theme.js?v=16"></script>
+  <script src="/theme.js?v=17"></script>
   <style id="feature-first-paint-lock">
     html.feature-fixed,
     html.feature-fixed body {
@@ -192,7 +192,7 @@
     body {
       background: var(--bg);
       color: var(--body);
-      font-family: "Times New Roman", Times, serif;
+      font-family: Georgia, "Times New Roman", serif;
       font-weight: 400;
       -webkit-font-smoothing: antialiased;
     }
@@ -272,7 +272,7 @@
       justify-content: center;
       width: auto;
       font-size: 13px;
-      font-family: "Times New Roman", Times, serif;
+      font-family: Georgia, "Times New Roman", serif;
       font-weight: 400;
       letter-spacing: 0.5px;
       line-height: 1;
@@ -379,7 +379,7 @@
       border: 0;
       margin-top: clamp(14px, 2vh, 24px);
       padding: 4px 12px;
-      font-family: "Times New Roman", Times, serif;
+      font-family: Georgia, "Times New Roman", serif;
       font-size: 0.8rem;
       letter-spacing: 0.06em;
       color: var(--display);
@@ -401,7 +401,7 @@
     }
 
     .feature-heading {
-      font-family: "Times New Roman", Times, serif;
+      font-family: Georgia, "Times New Roman", serif;
       font-weight: 400;
       font-size: clamp(1.06rem, 1.55vw, 1.42rem);
       letter-spacing: 0.1em;
@@ -530,7 +530,7 @@
       top: calc(100% + 10px);
       left: 50%;
       transform: translateX(-50%);
-      font-family: "Times New Roman", Times, serif;
+      font-family: Georgia, "Times New Roman", serif;
       font-size: 9px;
       letter-spacing: 0.18em;
       text-transform: uppercase;
@@ -593,7 +593,7 @@
 
     .cover-facts {
       margin-top: 0;
-      font-family: "Times New Roman", Times, serif;
+      font-family: Georgia, "Times New Roman", serif;
       font-size: clamp(0.64rem, 0.85vw, 0.78rem);
       letter-spacing: 0.22em;
       text-transform: uppercase;
@@ -621,7 +621,7 @@
       border: 0.5px solid rgba(255, 255, 255, 0.25);
       border-radius: 50px;
       padding: 5px 16px;
-      font-family: "Times New Roman", Times, serif;
+      font-family: Georgia, "Times New Roman", serif;
       font-size: 0.65rem;
       line-height: 1.4;
       letter-spacing: 0.2em;
@@ -664,7 +664,7 @@
     }
 
     .story-copy {
-      font-family: "Times New Roman", Times, serif;
+      font-family: Georgia, "Times New Roman", serif;
       font-weight: 400;
       font-size: clamp(0.76rem, 0.96vw, 0.9rem);
       line-height: 1.76;
@@ -689,7 +689,7 @@
 
     .dev-status {
       margin-top: clamp(16px, 2.4vh, 22px);
-      font-family: "Times New Roman", Times, serif;
+      font-family: Georgia, "Times New Roman", serif;
       font-size: clamp(0.62rem, 0.82vw, 0.74rem);
       letter-spacing: 0.22em;
       text-transform: uppercase;
@@ -705,7 +705,7 @@
     .origin-copy {
       width: 100%;
       max-width: 660px;
-      font-family: "Times New Roman", Times, serif;
+      font-family: Georgia, "Times New Roman", serif;
       font-weight: 400;
       font-size: clamp(0.76rem, 0.94vw, 0.88rem);
       line-height: 1.76;
@@ -759,7 +759,7 @@
     }
 
     .companion-title {
-      font-family: "Times New Roman", Times, serif;
+      font-family: Georgia, "Times New Roman", serif;
       font-size: clamp(1.25rem, 2vw, 1.8rem);
       letter-spacing: 0.08em;
       color: var(--display);
@@ -1164,8 +1164,8 @@
       let idx = 0;
       let lastFire = 0;
       let sceneTransitionUntil = 0;
-      const OUT = 380;
-      const REFRACTORY = 680;
+      const OUT = 320;
+      const REFRACTORY = 520;
       const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
       const isZoomed = () =>
         window.visualViewport && Math.abs(window.visualViewport.scale - 1) > 0.01;
@@ -1240,7 +1240,7 @@
         }
         out.classList.add("scene-out");
         out.classList.remove("scene-on");
-        setTimeout(() => out.classList.remove("scene-out"), 340);
+        setTimeout(() => out.classList.remove("scene-out"), 290);
 
         idx = n;
         setTimeout(() => {
@@ -1313,10 +1313,7 @@
         }
       }, 150);
 
-      let recent = [];
-      let accSlow = 0;
-      let prevAbs = 0;
-      let slowDir = 0;
+      let vAcc = 0, vLocked = false, vDir = 0, vMinTail = Infinity, vEndTimer = 0, vIdleTimer = 0;
 
       addEventListener(
         "wheel",
@@ -1324,28 +1321,35 @@
           if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
           e.preventDefault();
           if (root.classList.contains("closing-pending")) return;
-          const d = e.deltaY;
+          const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
           if (!d) return;
           const now = Date.now();
           const dir = d > 0 ? 1 : -1;
           const abs = Math.abs(d);
-          recent.push({ t: now, d });
-          while (recent.length && now - recent[0].t > 160) recent.shift();
-          if (now - lastFire < REFRACTORY) { accSlow = 0; prevAbs = abs; return; }
-          let sum = 0;
-          for (let k = 0; k < recent.length; k++) {
-            if ((recent[k].d > 0 ? 1 : -1) === dir) sum += recent[k].d;
+          clearTimeout(vIdleTimer);
+          vIdleTimer = setTimeout(() => { vAcc = 0; }, 160);
+          if (vLocked) {
+            const vUnlock = Math.max(180, REFRACTORY - (now - lastFire));
+            clearTimeout(vEndTimer);
+            vEndTimer = setTimeout(() => { vLocked = false; vAcc = 0; vMinTail = Infinity; }, vUnlock);
+            if (dir !== vDir && now - lastFire > 280) {
+              vLocked = false; vAcc = 0; vMinTail = Infinity;
+            } else if (now - lastFire > 460 && abs >= 18 && abs > vMinTail + 10) {
+              vLocked = false; vAcc = 0; vMinTail = Infinity;
+            } else {
+              if (abs < vMinTail) vMinTail = abs;
+              return;
+            }
           }
-          if (abs >= 30 && Math.abs(sum) >= 90) {
-            recent = []; accSlow = 0; prevAbs = abs;
-            (dir > 0 ? next : prev)();
-            return;
-          }
-          if (dir !== slowDir) { accSlow = 0; slowDir = dir; }
-          if (abs <= 28 && abs >= prevAbs) accSlow += d;
-          prevAbs = abs;
-          if (Math.abs(accSlow) >= 140) {
-            recent = []; accSlow = 0;
+          if (now - lastFire < REFRACTORY) return;
+          if (dir !== vDir) { vAcc = 0; vDir = dir; }
+          vAcc += d;
+          if (Math.abs(vAcc) >= 34) {
+            vAcc = 0;
+            vLocked = true;
+            vMinTail = abs;
+            clearTimeout(vEndTimer);
+            vEndTimer = setTimeout(() => { vLocked = false; vAcc = 0; vMinTail = Infinity; }, REFRACTORY);
             (dir > 0 ? next : prev)();
           }
         },
@@ -1516,7 +1520,7 @@
       window.hideFeatureClosing = () => { document.documentElement.classList.remove("closing-pending"); end(); };
     })();
   </script>
-  <script src="/optical-plate.js?v=5" defer></script>
+  <script src="/optical-plate.js?v=6" defer></script>
   <script src="/site.js" defer></script>
 </body>
 </html>
