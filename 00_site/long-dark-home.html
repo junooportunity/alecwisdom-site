@@ -424,8 +424,9 @@
       background: transparent;
       isolation: isolate;
       box-shadow: 0px 6px var(--lg-outer-shadow-blur) rgba(0, 0, 0, 0.2);
-      width: min(72vw, 456px);
-      max-width: calc((var(--viewer-height, 100dvh) - 216px) * 0.7067);
+      width: min(74vw, 456px);
+      max-width: calc((var(--viewer-height, 100dvh) - 180px) * 0.7067);
+      aspect-ratio: 1400 / 1981;
     }
 
     .poster-frame::before {
@@ -460,6 +461,8 @@
     .poster-frame-inner {
       position: relative;
       z-index: 1;
+      width: 100%;
+      height: 100%;
       padding: 5px;
       border-radius: 4px;
       border: none;
@@ -470,8 +473,104 @@
     .poster-frame img {
       display: block;
       width: 100%;
-      height: auto;
+      height: 100%;
+      object-fit: cover;
       border-radius: 4px;
+    }
+
+
+    .poster-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .feature-nav-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 0.5px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.04);
+      color: #cccccc;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: inset 0 0 8px -5px rgba(255, 255, 255, 0.35), 0 4px 12px rgba(0, 0, 0, 0.35);
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+      z-index: 6;
+    }
+
+    .feature-nav-btn--prev { left: -66px; }
+    .feature-nav-btn--next { right: -66px; }
+
+    .feature-nav-btn svg {
+      width: 15px;
+      height: 15px;
+      display: block;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .feature-nav-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.42);
+      color: #ffffff;
+    }
+
+    .feature-nav-label {
+      position: absolute;
+      top: calc(100% + 10px);
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: "Times New Roman", Times, serif;
+      font-size: 9px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.56);
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.22s ease;
+    }
+
+    .feature-nav-btn:hover .feature-nav-label,
+    .feature-nav-btn:focus-visible .feature-nav-label {
+      opacity: 1;
+    }
+
+    html[data-theme="light"] .feature-nav-label {
+      color: #5c5952;
+    }
+
+    @media (min-width: 821px) and (max-height: 940px) {
+      html.feature-fixed body main section#feature-hero.feature-page.feature-page--cover {
+        padding-top: var(--portrait-frame-top, 148px) !important;
+      }
+      html.feature-fixed body main section#feature-hero.feature-page.feature-page--cover .poster-frame {
+        max-width: calc((var(--viewer-height, 100dvh) - 296px) * 0.7067) !important;
+      }
+    }
+
+    @media (max-width: 820px), ((pointer: coarse) and (max-height: 500px)) {
+      .feature-nav-btn {
+        width: 26px;
+        height: 26px;
+      }
+      .feature-nav-btn svg {
+        width: 12px;
+        height: 12px;
+      }
+      .feature-nav-btn--prev { left: -35px; }
+      .feature-nav-btn--next { right: -35px; }
+      .feature-nav-label { display: none; }
     }
 
     .cover-stack {
@@ -691,7 +790,7 @@
         justify-content: flex-start;
       }
       .poster-frame {
-        width: min(354px, calc(100vw - 88px), calc((var(--viewer-height, 100dvh) - 220px) * 0.7067));
+        width: min(286px, 72vw, calc((var(--viewer-height, 100dvh) - var(--content-top, 140px) - 104px) * 0.7067));
         max-width: none;
         aspect-ratio: 1400 / 1981;
         padding: 4px !important;
@@ -998,10 +1097,14 @@
     <!-- SCENE I: COVER -->
     <section class="feature-page feature-page--cover scene-on" id="feature-hero" aria-label="Long Dark Home">
       <div class="cover-stack">
-        <div class="poster-frame">
+        <div class="poster-stage">
+          <a class="feature-nav-btn feature-nav-btn--prev" href="/groundwater" data-slate-idx="2" aria-label="Previous feature: Groundwater"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span class="feature-nav-label">Groundwater</span></a>
+          <div class="poster-frame">
           <div class="poster-frame-inner">
             <img src="/01_images/Posters/Long Dark Home.webp?v=1" alt="Long Dark Home poster" loading="eager">
           </div>
+        </div>
+          <a class="feature-nav-btn feature-nav-btn--next" href="/poimandres" data-slate-idx="4" aria-label="Next feature: Poimandres"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span class="feature-nav-label">Poimandres</span></a>
         </div>
         <h1 class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Long Dark Home</h1>
         <div class="cover-below">
@@ -1067,6 +1170,16 @@
       const isZoomed = () =>
         window.visualViewport && Math.abs(window.visualViewport.scale - 1) > 0.01;
 
+      try { sessionStorage.setItem("aw_deck_idx", "3"); } catch {}
+      document.querySelectorAll(".feature-nav-btn").forEach((link) => {
+        link.addEventListener("click", () => {
+          try {
+            sessionStorage.setItem("aw_deck_idx", link.dataset.slateIdx || "3");
+            sessionStorage.setItem("aw_skip_intro", "1");
+          } catch {}
+        });
+      });
+
       function placeHeader() {
         const viewport = window.visualViewport;
         if (viewport && Math.abs(viewport.scale - 1) > 0.01) return;
@@ -1075,25 +1188,37 @@
         root.style.setProperty("--viewer-height", vh + "px");
         if (!nav) return;
         const navH = nav.offsetHeight || (vw <= 900 ? 38 : 47);
+        const posterRect = coverAnchor ? coverAnchor.getBoundingClientRect() : null;
+        const posterW = posterRect ? posterRect.width : 0;
+        const posterH = posterRect ? posterRect.height : 0;
         let frameTop, top;
         if (vw <= 820) {
+          const isIG = root.classList.contains("instagram-viewer");
           const navW = Math.min(354, vw - 88);
-          const frameH = (navW - 16) * (3670 / 2500) + 14;
-          const innerH = frameH + 119;
-          frameTop = (vh - innerH) / 2 + 63;
-          top = Math.max(48, Math.round(frameTop - navH - 14));
-          nav.style.removeProperty("width");
+          const portraitH = (navW - 16) * (3670 / 2500) + 14;
+          const portraitTop = (vh - (portraitH + 119)) / 2 + 63;
+          top = Math.max(48, Math.round(portraitTop - navH - 14));
+          root.style.setProperty("--nav-top", top + "px");
+          root.style.setProperty("--content-top", (top + navH + 16) + "px");
+          const bandTop = top + 28;
+          const bandBot = vh - (isIG ? 114 : 96);
+          frameTop = posterH > 0
+            ? Math.max(top + navH + 14, Math.round(bandTop + Math.max(0, (bandBot - bandTop - posterH) / 2)))
+            : portraitTop;
+          if (posterW > 0) nav.style.setProperty("width", Math.round(posterW) + "px", "important");
         } else {
-          const imgW = Math.min(0.72 * vw, 430);
-          const frameH = imgW * (3670 / 2500) + 22;
-          const innerH = frameH + 77.5;
-          frameTop = (vh - innerH) / 2;
-          top = Math.max(64, Math.round(frameTop - navH - 24));
-          nav.style.width = Math.round(imgW + 22) + "px";
+          const pad = vw < 901 ? 14 : 24;
+          const minNavTop = vw < 901 ? 48 : 64;
+          frameTop = posterH > 0
+            ? Math.max(minNavTop + navH + 16, Math.round((vh - posterH) / 2))
+            : Math.round((vh - 645) / 2);
+          top = Math.max(minNavTop, Math.round(frameTop - navH - pad));
+          if (posterW > 0) nav.style.width = Math.round(posterW) + "px";
+          root.style.setProperty("--nav-top", top + "px");
+          root.style.setProperty("--content-top", (top + navH + 16) + "px");
         }
         root.style.setProperty("--portrait-frame-top", frameTop + "px");
         nav.style.top = top + "px";
-        root.style.setProperty("--nav-top", top + "px");
       }
 
       function go(n) {

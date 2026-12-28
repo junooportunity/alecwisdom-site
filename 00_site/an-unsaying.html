@@ -4679,7 +4679,36 @@ function setup(track,prev,next,count,active,group=1){let current=0,touch=null;co
 prev.innerHTML=icon(-1);next.innerHTML=icon(1);prev.onclick=()=>go(current-1);next.onclick=()=>go(current+1);track.addEventListener('keydown',e=>{if(active()&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();go(current+(e.key==='ArrowRight'?1:-1))}});
 track.addEventListener('touchstart',e=>{touch=null;if(!active()||e.touches.length!==1)return;track.scrollTo({left:track.scrollLeft,behavior:'instant'});current=clamp(Math.round(track.scrollLeft/step()));touch={x:e.touches[0].clientX,y:e.touches[0].clientY,left:track.scrollLeft,index:current,axis:null}},{passive:true});
 track.addEventListener('touchmove',e=>{if(!touch||e.touches.length!==1){touch=null;return}const dx=touch.x-e.touches[0].clientX,dy=touch.y-e.touches[0].clientY;if(!touch.axis&&Math.max(Math.abs(dx),Math.abs(dy))>10)touch.axis=Math.abs(dx)>Math.abs(dy)*1.4?'x':'y';if(touch.axis==='x'){if(e.cancelable)e.preventDefault();track.scrollLeft=touch.left+dx}},{passive:false});
-track.addEventListener('touchend',e=>{if(!touch)return;const dx=touch.x-e.changedTouches[0].clientX;if(touch.axis==='x')go(touch.index+(Math.abs(dx)>35?(dx>0?1:-1):0));touch=null},{passive:true});track.addEventListener('touchcancel',()=>{if(touch)go(touch.index);touch=null},{passive:true});let wheelTimer;track.addEventListener('wheel',e=>{if(active()&&Math.abs(e.deltaX)>Math.abs(e.deltaY)){e.preventDefault();track.scrollLeft+=e.deltaX;clearTimeout(wheelTimer);wheelTimer=setTimeout(()=>go(Math.round(track.scrollLeft/step())),100)}},{passive:false});addEventListener('resize',()=>{if(active())go(current,false);else track.scrollLeft=0});go(0,false)}
+track.addEventListener('touchend',e=>{if(!touch)return;const dx=touch.x-e.changedTouches[0].clientX;if(touch.axis==='x')go(touch.index+(Math.abs(dx)>35?(dx>0?1:-1):0));touch=null},{passive:true});track.addEventListener('touchcancel',()=>{if(touch)go(touch.index);touch=null},{passive:true});
+let wheelAcc=0,wheelLocked=false,wheelDir=0,lastWheelFire=0,minTailAbs=Infinity,wheelEndTimer=0,wheelIdleTimer=0;
+window.addEventListener('wheel',e=>{
+  if(!active())return;
+  if(document.querySelector('.film-modal.active, .video-modal.active, .pitch-deck-popup.active'))return;
+  const rawX=e.deltaMode===1?e.deltaX*16:e.deltaX,rawY=e.deltaMode===1?e.deltaY*16:e.deltaY;
+  const absX=Math.abs(rawX),absY=Math.abs(rawY);
+  if(absX<=absY||absX<0.5)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  const now=Date.now(),dir=rawX>0?1:-1;
+  clearTimeout(wheelIdleTimer);wheelIdleTimer=setTimeout(()=>{wheelAcc=0},160);
+  if(wheelLocked){
+    clearTimeout(wheelEndTimer);wheelEndTimer=setTimeout(()=>{wheelLocked=false;wheelAcc=0;minTailAbs=Infinity},Math.max(180,340-(now-lastWheelFire)));
+    if(dir!==wheelDir&&now-lastWheelFire>180){wheelLocked=false;wheelAcc=0;minTailAbs=Infinity}
+    else if(now-lastWheelFire>300&&absX>=8&&absX>minTailAbs+5){wheelLocked=false;wheelAcc=0;minTailAbs=Infinity}
+    else{if(absX<minTailAbs)minTailAbs=absX;return}
+  }
+  if(dir!==wheelDir){wheelAcc=0;wheelDir=dir}
+  wheelAcc+=rawX;
+  if(Math.abs(wheelAcc)>=28){
+    lastWheelFire=now;wheelAcc=0;wheelLocked=true;minTailAbs=absX;
+    clearTimeout(wheelEndTimer);wheelEndTimer=setTimeout(()=>{wheelLocked=false;wheelAcc=0;minTailAbs=Infinity},340);
+    go(current+dir);
+  }
+},{passive:false,capture:true});
+let dragStartX=0,dragStartY=0,dragging=false;
+track.addEventListener('pointerdown',e=>{if(!active()||e.pointerType==='touch'||e.button!==0||e.target.closest('button,a'))return;dragging=true;dragStartX=e.clientX;dragStartY=e.clientY});
+window.addEventListener('pointerup',e=>{if(!dragging)return;dragging=false;const dx=e.clientX-dragStartX,dy=e.clientY-dragStartY;if(Math.abs(dx)>30&&Math.abs(dx)>Math.abs(dy)*1.15)go(current+(dx<0?1:-1))});
+window.addEventListener('pointercancel',()=>{dragging=false});
+addEventListener('resize',()=>{if(active())go(current,false);else track.scrollLeft=0});go(0,false)}
 
 setup(document.getElementById('cast-track'),document.querySelector('.cast-prev'),document.querySelector('.cast-next'),document.querySelector('.cast-count'),()=>document.getElementById('cast-gallery').classList.contains('scene-on'));
 const b=document.querySelector('.bts-track');setup(b,document.querySelector('.bts-prev'),document.querySelector('.bts-next'),document.querySelector('.bts-count'),()=>document.getElementById('film-bts-photos')?.classList.contains('scene-on'));
@@ -5355,7 +5384,7 @@ html.film-fixed body main #stills .stills-tick[aria-current="true"]::before {
         wheelLocked = false;
         wheelAcc = 0;
         minTailAbs = Infinity;
-      }, 120);
+      }, Math.max(180, 340 - (now - lastWheelFire)));
 
       // Unlock immediately on intentional direction reversal after brief debounce
       if (dir !== wheelDir && now - lastWheelFire > 180) {
@@ -5389,7 +5418,7 @@ html.film-fixed body main #stills .stills-tick[aria-current="true"]::before {
         wheelLocked = false;
         wheelAcc = 0;
         minTailAbs = Infinity;
-      }, 120);
+      }, 340);
       go(idx + dir, false);
     }
   }

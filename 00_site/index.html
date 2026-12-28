@@ -309,6 +309,7 @@
         /* Inner glass layer - simplified since outer has liquid glass */
         .glass-inner {
             position: relative;
+            z-index: 1;
             padding: 3px;
             border-radius: 6px;
         }
@@ -793,6 +794,9 @@
 
         .poster-item:hover .poster-image {
             opacity: 0.9;
+        }
+        #unsaying .poster-item:hover .poster-image {
+            opacity: 1;
         }
 
         .poster-image {
@@ -4022,18 +4026,47 @@ html.mpm-intro-active body{position:fixed!important;inset:0!important;width:100%
 
   /* ---- wheel: refractory + impulse + slow-scroll accumulator ---- */
   var recent = [];      /* events in the last 160ms */
-  var accSlow = 0, prevAbs = 0, slowDir = 0, lastDeckWheel = 0;
+  var accSlow = 0, prevAbs = 0, slowDir = 0;
+  var deckWheelAcc = 0, deckWheelLocked = false, deckWheelDir = 0, deckLastFire = 0, deckMinTail = Infinity, deckEndTimer = 0, deckIdleTimer = 0;
   addEventListener('wheel', function(e){
     if(document.querySelector('.film-modal.active, .video-modal.active')) return;
     if(window.__arOn){ e.preventDefault(); window.__arWheel(e); return; }
-    if(scenes[idx] && scenes[idx].id === 'narrative' && Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.25 && Math.abs(e.deltaX) >= 18){
-      e.preventDefault();
-      var nowX = Date.now();
-      if(nowX - lastDeckWheel > 360){
-        lastDeckWheel = nowX;
-        window.__deckStep && window.__deckStep(e.deltaX > 0 ? 1 : -1);
+    if(scenes[idx] && scenes[idx].id === 'narrative'){
+      var rawX = e.deltaMode === 1 ? e.deltaX * 16 : e.deltaX;
+      var rawY = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+      var absX = Math.abs(rawX), absY = Math.abs(rawY);
+      if(absX > absY && absX >= 0.5){
+        e.preventDefault();
+        var nowX = Date.now();
+        var dirX = rawX > 0 ? 1 : -1;
+        clearTimeout(deckIdleTimer);
+        deckIdleTimer = setTimeout(function(){ deckWheelAcc = 0; }, 160);
+        if(deckWheelLocked){
+          var unlockDelay = Math.max(180, 340 - (nowX - deckLastFire));
+          clearTimeout(deckEndTimer);
+          deckEndTimer = setTimeout(function(){ deckWheelLocked = false; deckWheelAcc = 0; deckMinTail = Infinity; }, unlockDelay);
+          if(dirX !== deckWheelDir && nowX - deckLastFire > 180){
+            deckWheelLocked = false; deckWheelAcc = 0; deckMinTail = Infinity;
+          } else if(nowX - deckLastFire > 300 && absX >= 8 && absX > deckMinTail + 5){
+            deckWheelLocked = false; deckWheelAcc = 0; deckMinTail = Infinity;
+          } else {
+            if(absX < deckMinTail) deckMinTail = absX;
+            return;
+          }
+        }
+        if(dirX !== deckWheelDir){ deckWheelAcc = 0; deckWheelDir = dirX; }
+        deckWheelAcc += rawX;
+        if(Math.abs(deckWheelAcc) >= 28){
+          deckLastFire = nowX;
+          deckWheelAcc = 0;
+          deckWheelLocked = true;
+          deckMinTail = absX;
+          clearTimeout(deckEndTimer);
+          deckEndTimer = setTimeout(function(){ deckWheelLocked = false; deckWheelAcc = 0; deckMinTail = Infinity; }, 340);
+          window.__deckStep && window.__deckStep(dirX);
+        }
+        return;
       }
-      return;
     }
     e.preventDefault();
     var d = e.deltaY;
@@ -5323,6 +5356,9 @@ nav.nav a, #viewerNav a {
       max-height: calc(100vh - 312px) !important;
       max-width: min(72vw, 430px) !important;
       width: auto !important;
+    }
+    #narrative .poster-deck {
+      --deck-w: min(456px, 74vw, calc((var(--viewer-height, 100dvh) - 296px) * 0.7067)) !important;
     }
   }
 
