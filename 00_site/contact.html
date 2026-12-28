@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="/theme.js?v=17"></script>
+  <script src="/theme.js?v=18"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Contact</title>
@@ -291,16 +291,16 @@
     .contact-lead,
     .contact-location {
       font-family: Georgia, "Times New Roman", serif;
-      font-size: 1.02rem;
+      font-size: clamp(0.62rem, 1.0vw, 0.70rem);
       font-weight: 400;
-      font-style: italic;
-      line-height: 1.15;
-      letter-spacing: 0.3px;
-      text-transform: none;
+      font-style: normal;
+      line-height: 1.35;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
       color: #cccccc;
       margin: 0;
     }
-    .contact-lead { margin-top: 6px; }
+    .contact-lead { margin-top: 9px; }
     .contact-location { margin-top: 5px; }
 
     /* Desktop-only footer matching #monos-logo-section .footer on / pixel-for-pixel */
@@ -394,7 +394,7 @@
     }
     html[data-theme="light"] .contact-footer {
       border-top: 1px solid rgba(20, 18, 14, 0.14);
-      background: #f4f1ea;
+      background: transparent;
     }
     html[data-theme="light"] .contact-footer .footer-icon {
       background: transparent;
@@ -443,6 +443,7 @@
     @media (hover: none), (pointer: coarse) {
       .nav::after,
       .contact-footer .footer-icon::after { filter: none !important; -webkit-filter: none !important; }
+      .glass-frame::before { display: none !important; }
     }
     @media (max-width: 900px) {
       .nav {
@@ -499,13 +500,15 @@
       }
       .contact-lead,
       .contact-location {
-        font-size: clamp(12.5px, 1.7vh, 15px);
-        font-size: clamp(12.5px, 1.7dvh, 15px);
-        line-height: 1.15;
-        letter-spacing: 0;
+        font-size: clamp(9.5px, 1.25vh, 10.8px);
+        font-size: clamp(9.5px, 1.25dvh, 10.8px);
+        line-height: 1.35;
+        letter-spacing: 0.085em;
+        font-style: normal;
+        text-transform: uppercase;
         color: #cccccc;
       }
-      .contact-lead { margin-top: 5px; }
+      .contact-lead { margin-top: 7px; }
       .contact-location { margin-top: 4px; }
     }
     @media (max-width: 600px) {
@@ -658,7 +661,7 @@
       }
     })();
   </script>
-  <script src="/optical-plate.js?v=6" defer></script>
+  <script src="/optical-plate.js?v=7" defer></script>
   <script src="/site.js" defer></script>
 </body>
 </html>

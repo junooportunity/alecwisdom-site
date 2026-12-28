@@ -688,33 +688,10 @@ html[data-theme="light"] #credits .credits-ctrl-btn svg {
   color: #000000 !important;
 }
 
-/* ---------- Transparent Glass Containers (Exact 1:1 Size, Shape & Padding as Dark Mode, Zero Artificial White) ---------- */
+/* ---------- Transparent Glass Containers (Single Crisp 0.75px Archival Border Everywhere, Zero Double Borders) ---------- */
 html[data-theme="light"] .glass-frame:not(.epk-link):not(.hero-screener),
 html[data-theme="light"] .poster-frame,
-html[data-theme="light"] .poster-glass-frame {
-  background: transparent !important;
-  box-shadow: none !important;
-}
-html[data-theme="light"] .glass-frame:not(.epk-link):not(.hero-screener)::before,
-html[data-theme="light"] .poster-frame::before,
-html[data-theme="light"] .poster-glass-frame::before {
-  background: transparent !important;
-  background-color: transparent !important;
-  border: 0.5px solid rgba(20, 18, 14, 0.25) !important;
-  box-shadow: none !important;
-}
-/* Mobile/touch fallback (where ::before is hidden in base CSS) — exact same 0.5px transparent outline as dark mode */
-@media (hover: none), (pointer: coarse) {
-  html[data-theme="light"] .glass-frame:not(.epk-link):not(.hero-screener),
-  html[data-theme="light"] .poster-frame,
-  html[data-theme="light"] .poster-glass-frame,
-  html[data-theme="light"] .mscene .poster-glass-frame,
-  html[data-theme="light"] #unsaying .poster-glass-frame {
-    background: transparent !important;
-    border: 0.5px solid rgba(20, 18, 14, 0.25) !important;
-    box-shadow: none !important;
-  }
-}
+html[data-theme="light"] .poster-glass-frame,
 html[data-theme="light"] body.is-mobile-webkit .glass-frame:not(.epk-link):not(.hero-screener),
 html[data-theme="light"] .mscene .poster-glass-frame,
 html[data-theme="light"] #unsaying .poster-glass-frame,
@@ -725,8 +702,14 @@ html[data-theme="light"].film-fixed #film-bts .bts-video-frame,
 html[data-theme="light"].film-fixed #film-bts-photos .bts-photo-frame,
 html[data-theme="light"].film-fixed body main #cast-gallery .cast-photo {
   background: transparent !important;
-  border: 0.75px solid rgba(20, 18, 14, 0.26) !important;
+  border: 0.75px solid rgba(20, 18, 14, 0.28) !important;
   box-shadow: none !important;
+}
+html[data-theme="light"] .glass-frame:not(.epk-link):not(.hero-screener)::before,
+html[data-theme="light"] .poster-frame::before,
+html[data-theme="light"] .poster-glass-frame::before,
+html[data-theme="light"] #unsaying .poster-glass-frame::before {
+  display: none !important;
 }
 html[data-theme="light"].film-fixed body main #stills .stills-viewport {
   background: transparent !important;
@@ -759,40 +742,55 @@ html[data-theme="light"] .poster-deck .deck-card .poster-image {
   background: transparent !important;
 }
 
-/* Long Form Stacked Feature Poster Deck -> Matches cream canvas (#f4f1ea) seamlessly just like #080808 does in dark mode */
-html[data-theme="light"] .poster-deck .deck-card {
+/* Long Form Stacked Feature Poster Deck -> Solid opaque cream mats (#f4f1ea) with crisp borders matching mobile */
+html[data-theme="light"] #narrative .poster-deck .deck-card {
   background: transparent !important;
   box-shadow: none !important;
 }
-html[data-theme="light"] .poster-deck .deck-card .poster-glass-frame,
-html[data-theme="light"] body.is-mobile-webkit .poster-deck .deck-card .poster-glass-frame {
+html[data-theme="light"] #narrative .poster-deck .deck-card .poster-glass-frame,
+html[data-theme="light"] body.is-mobile-webkit #narrative .poster-deck .deck-card .poster-glass-frame {
   background: #f4f1ea !important;
   background-color: #f4f1ea !important;
+  border: 0.75px solid rgba(20, 18, 14, 0.28) !important;
   box-shadow: none !important;
 }
-html[data-theme="light"] .poster-deck .deck-card .poster-glass-frame::before {
-  background: transparent !important;
-  border: 0.5px solid rgba(20, 18, 14, 0.25) !important;
-  box-shadow: none !important;
+html[data-theme="light"] #narrative .poster-deck .deck-card .glass-inner {
+  background: #f4f1ea !important;
+  background-color: #f4f1ea !important;
 }
-/* Keep side deck cards' outlines crisp instead of turning black */
-html[data-theme="light"] .poster-deck .deck-card[data-pos="1"],
-html[data-theme="light"] .poster-deck .deck-card[data-pos="-1"] {
+html[data-theme="light"] #narrative .poster-deck .deck-card .poster-glass-frame::before {
+  display: none !important;
+}
+/* Keep EVERY stacked card's cream mat 100% opaque (zero bleed-through); only dim side-card artwork & border */
+html[data-theme="light"] #narrative .poster-deck .deck-card[data-pos="0"] {
   filter: none !important;
-  opacity: 0.94 !important;
+  opacity: 1 !important;
 }
-html[data-theme="light"] .poster-deck .deck-card[data-pos="1"] .poster-image,
-html[data-theme="light"] .poster-deck .deck-card[data-pos="-1"] .poster-image {
+html[data-theme="light"] #narrative .poster-deck .deck-card[data-pos="1"],
+html[data-theme="light"] #narrative .poster-deck .deck-card[data-pos="-1"] {
+  filter: none !important;
+  opacity: 1 !important;
+}
+html[data-theme="light"] #narrative .poster-deck .deck-card[data-pos="1"] .poster-glass-frame,
+html[data-theme="light"] #narrative .poster-deck .deck-card[data-pos="-1"] .poster-glass-frame {
+  border-color: rgba(20, 18, 14, 0.22) !important;
+}
+html[data-theme="light"] #narrative .poster-deck .deck-card[data-pos="1"] .poster-image,
+html[data-theme="light"] #narrative .poster-deck .deck-card[data-pos="-1"] .poster-image {
   opacity: 0.72 !important;
 }
-html[data-theme="light"] .poster-deck .deck-card[data-pos="2"],
-html[data-theme="light"] .poster-deck .deck-card[data-pos="-2"] {
+html[data-theme="light"] #narrative .poster-deck .deck-card[data-pos="2"],
+html[data-theme="light"] #narrative .poster-deck .deck-card[data-pos="-2"] {
   filter: none !important;
-  opacity: 0.82 !important;
+  opacity: 1 !important;
 }
-html[data-theme="light"] .poster-deck .deck-card[data-pos="2"] .poster-image,
-html[data-theme="light"] .poster-deck .deck-card[data-pos="-2"] .poster-image {
-  opacity: 0.48 !important;
+html[data-theme="light"] #narrative .poster-deck .deck-card[data-pos="2"] .poster-glass-frame,
+html[data-theme="light"] #narrative .poster-deck .deck-card[data-pos="-2"] .poster-glass-frame {
+  border-color: rgba(20, 18, 14, 0.16) !important;
+}
+html[data-theme="light"] #narrative .poster-deck .deck-card[data-pos="2"] .poster-image,
+html[data-theme="light"] #narrative .poster-deck .deck-card[data-pos="-2"] .poster-image {
+  opacity: 0.46 !important;
 }
 
 /* ---------- Pure Black Script Titles, Credit Cards (Text + Logos) & Ink Wordmarks ---------- */

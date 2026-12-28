@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 
 <html class="film-fixed" lang="en"><head>
-  <script src="/theme.js?v=17"></script><style id="film-first-paint-lock">
+  <script src="/theme.js?v=18"></script><style id="film-first-paint-lock">
 html.film-fixed,html.film-fixed body{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;overflow:hidden!important;overscroll-behavior:none!important}
 html.film-fixed:not(.film-viewer-ready) main,html.film-fixed:not(.film-viewer-ready) #viewerNav{opacity:0!important;pointer-events:none!important}
 html.film-fixed .film-page-stills:not(.film-scene),html.film-fixed .film-credit-card:not(.film-scene){position:fixed!important;inset:0!important;visibility:hidden!important;pointer-events:none!important}
@@ -4499,7 +4499,7 @@ window.addEventListener('schematic-step',e=>{clearTimeout(timer);el.getAnimation
 (()=>{
 const nav=document.getElementById('viewerNav');
 const scenes=Array.from(document.querySelectorAll('main > section')).filter(card=>{if(card.classList.contains('future-only')&&!new URLSearchParams(location.search).has('future'))return false;return matchMedia('(max-width:820px)').matches?!card.dataset?.desktopOnly:!card.dataset?.mobileOnly});
-let idx=0,lastFire=0,sceneTransitionUntil=0;const OUT=320,REFRACTORY=520;
+let idx=0,lastFire=0,sceneTransitionUntil=0;const OUT=420,REFRACTORY=880;
 scenes.forEach(el=>el.classList.add('film-scene'));
 
 document.documentElement.classList.add('film-fixed');scenes[0].classList.add('scene-on');
@@ -4529,11 +4529,11 @@ function go(n){
  hydrateScene(scenes[n]);hydrateScene(scenes[n+1]);
  if(scenes[idx].classList.contains('film-return-home'))window.hideFilmClosing?.();
  const credit=scenes[idx].classList.contains('film-credit-card')&&scenes[n].classList.contains('film-credit-card');
- sceneTransitionUntil=Date.now()+(credit?440:REFRACTORY);lastFire=Date.now();const direction=n>idx?1:-1,out=scenes[idx];
+ sceneTransitionUntil=Date.now()+(credit?540:REFRACTORY);lastFire=Date.now();const direction=n>idx?1:-1,out=scenes[idx];
  dispatchEvent(new CustomEvent('schematic-step',{detail:{direction,index:n,target:scenes[n],closing:false}}));
- if(!credit&&!matchMedia('(prefers-reduced-motion:reduce)').matches)out.animate([{translate:'0 0'},{translate:'0 '+(-direction*8)+'px'}],{duration:260,easing:'ease-in'});
- out.classList.add('scene-out');out.classList.remove('scene-on');setTimeout(()=>out.classList.remove('scene-out'),credit?220:290);idx=n;
- setTimeout(()=>{if(idx!==n)return;scenes[n].classList.add('scene-on');if(scenes[n].classList.contains('film-return-home'))window.playFilmClosing?.();if(!credit&&!matchMedia('(prefers-reduced-motion:reduce)').matches)scenes[n].animate([{translate:'0 '+direction*8+'px'},{translate:'0 0'}],{duration:420,easing:'cubic-bezier(.2,.7,.2,1)'});},credit?240:OUT);
+ if(!credit&&!matchMedia('(prefers-reduced-motion:reduce)').matches)out.animate([{translate:'0 0'},{translate:'0 '+(-direction*8)+'px'}],{duration:360,easing:'ease-in'});
+ out.classList.add('scene-out');out.classList.remove('scene-on');setTimeout(()=>out.classList.remove('scene-out'),credit?260:390);idx=n;
+ setTimeout(()=>{if(idx!==n)return;scenes[n].classList.add('scene-on');if(scenes[n].classList.contains('film-return-home'))window.playFilmClosing?.();if(!credit&&!matchMedia('(prefers-reduced-motion:reduce)').matches)scenes[n].animate([{translate:'0 '+direction*8+'px'},{translate:'0 0'}],{duration:520,easing:'cubic-bezier(.2,.7,.2,1)'});},credit?280:OUT);
  nav.classList.toggle('hidden',n>0);
 }
 window.returnToFilmPoster=()=>go(0);
@@ -4551,18 +4551,18 @@ function next(){go(idx+1)}function prev(){go(idx-1)}
     var now = Date.now();
     var dir = d > 0 ? 1 : -1;
     var abs = Math.abs(d);
-    var refMs = scenes[idx].classList.contains('film-credit-card') ? 440 : REFRACTORY;
+    var refMs = scenes[idx].classList.contains('film-credit-card') ? 540 : REFRACTORY;
 
     clearTimeout(vIdleTimer);
-    vIdleTimer = setTimeout(function(){ vAcc = 0; }, 160);
+    vIdleTimer = setTimeout(function(){ vAcc = 0; }, 200);
 
     if(vLocked){
-      var vUnlock = Math.max(180, refMs - (now - lastFire));
+      var vUnlock = Math.max(240, refMs - (now - lastFire));
       clearTimeout(vEndTimer);
       vEndTimer = setTimeout(function(){ vLocked = false; vAcc = 0; vMinTail = Infinity; }, vUnlock);
-      if(dir !== vDir && now - lastFire > 280){
+      if(dir !== vDir && now - lastFire > 520){
         vLocked = false; vAcc = 0; vMinTail = Infinity;
-      } else if(now - lastFire > 460 && abs >= 18 && abs > vMinTail + 10){
+      } else if(now - lastFire > refMs && abs >= 38 && abs >= vMinTail * 3 + 16){
         vLocked = false; vAcc = 0; vMinTail = Infinity;
       } else {
         if(abs < vMinTail) vMinTail = abs;
@@ -4572,7 +4572,7 @@ function next(){go(idx+1)}function prev(){go(idx-1)}
     if(now - lastFire < refMs) return;
     if(dir !== vDir){ vAcc = 0; vDir = dir; }
     vAcc += d;
-    if(Math.abs(vAcc) >= 34){
+    if(Math.abs(vAcc) >= 58){
       vAcc = 0;
       vLocked = true;
       vMinTail = abs;
@@ -5933,5 +5933,5 @@ html.film-fixed body main #credits.film-credits-reel {
   syncScene();
 })();
 </script>
-<script src="/optical-plate.js?v=6" defer></script>
+<script src="/optical-plate.js?v=7" defer></script>
   <script src="/site.js" defer></script></body></html>

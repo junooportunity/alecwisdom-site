@@ -215,10 +215,14 @@
   @media (prefers-reduced-motion: reduce) {
     #optical-plate .flank { display: none !important; }
   }
-  /* 35mm 24fps canvas grain (zero-readback alpha tile behind content) */
+  /* 35mm 24fps canvas grain (full-bleed past iOS safe areas, strictly BEHIND all page content & artwork) */
   #opGrainLayer {
     position: fixed;
-    inset: -160px;
+    top: -260px;
+    right: -200px;
+    bottom: -260px;
+    left: -200px;
+    min-height: calc(100lvh + 520px);
     z-index: 0;
     pointer-events: none;
     background-repeat: repeat;
@@ -226,11 +230,26 @@
     opacity: 0.25;
     transition: opacity 0.45s ease;
     will-change: transform;
-    contain: strict;
   }
   html[data-theme="light"] #opGrainLayer { opacity: 0.34; }
   @media (prefers-reduced-motion: reduce) {
     #opGrainLayer { opacity: 0.12; }
+  }
+  /* Guarantee every photo, poster, still, BTS image, cast portrait & scene paints STRICTLY ABOVE #opGrainLayer */
+  html.film-fixed .film-scene,
+  html.film-fixed #unsaying,
+  html.film-fixed #film-story,
+  html.film-fixed #stills,
+  html.film-fixed #cast-gallery,
+  html.film-fixed #film-bts,
+  html.film-fixed #film-bts-photos,
+  html.film-fixed #credits,
+  html.film-fixed .film-return-home,
+  main > section.feature-page,
+  main.contact-scene,
+  .epk-wrap,
+  .book {
+    z-index: 2;
   }
 
   /* Calibrated optical-plate vernier rails (multi-scene desktop pages) */
@@ -530,11 +549,18 @@
   let activeIdx = 0;
   let flankTimer = null;
 
+  /* ---- Skip opening intro when navigating from subpage nav pills to homepage scenes ---- */
+  document.querySelectorAll('#viewerNav a[href^="/"]').forEach((a) => {
+    a.addEventListener('click', () => {
+      try { sessionStorage.setItem('aw_skip_intro', '1'); } catch (_) {}
+    });
+  });
+
   /* ---- Subtle 24fps Silver-Halide Canvas Grain ---- */
   const grainEl = document.createElement('div');
   grainEl.id = 'opGrainLayer';
   grainEl.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(grainEl);
+  document.body.insertBefore(grainEl, document.body.firstChild);
   function initGrain() {
     try {
       const small = document.createElement('canvas');
