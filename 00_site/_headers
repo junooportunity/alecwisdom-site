@@ -97,11 +97,49 @@ https://alecwisdom-site.pages.dev/*
   Cache-Control: no-cache
   X-Robots-Tag: noindex, nofollow
 
+/contact
+  Cache-Control: no-cache
+
+/contact.html
+  Cache-Control: no-cache
+
 /groundwater
   Cache-Control: no-cache
   X-Robots-Tag: noindex, nofollow
 
 /groundwater.html
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+
+/long-dark-home
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+
+/long-dark-home.html
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+
+/poimandres
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+
+/poimandres.html
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+
+/golden-arrow
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+
+/golden-arrow.html
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+
+/ousia
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+
+/ousia.html
   Cache-Control: no-cache
   X-Robots-Tag: noindex, nofollow
 

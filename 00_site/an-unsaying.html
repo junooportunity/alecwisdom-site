@@ -4589,7 +4589,7 @@ function next(){go(idx+1)}function prev(){go(idx-1)}
   // Capture on the document before embedded-browser scrolling takes the gesture.
   document.addEventListener('touchstart',e=>{
     touchStart=e.touches.length===1&&!isZoomed()&&Date.now()>=sceneTransitionUntil?
-      {x:e.touches[0].clientX,y:e.touches[0].clientY,scene:idx,consumed:false,gallery:!!e.target.closest('.bts-track, .stills-grid, .stills-stage'),axis:null,lastY:e.touches[0].clientY,stackScroll:scenes[idx].id==='stills'}:null;
+      {x:e.touches[0].clientX,y:e.touches[0].clientY,scene:idx,consumed:false,gallery:!!e.target.closest('.bts-track, .stills-grid, .stills-stage, #credits'),axis:null,lastY:e.touches[0].clientY,stackScroll:scenes[idx].id==='stills'}:null;
   },{passive:true,capture:true});
   document.addEventListener('touchmove',e=>{
     if(e.target.closest('.video-modal, .pitch-deck-popup'))return;
@@ -5721,6 +5721,7 @@ html.film-fixed body main #credits.film-credits-reel {
     active = false;
     paused = false;
     clearTimers();
+    resetWheelSwipe();
     updateToggle();
     allSlides.forEach((el) => el.classList.remove("is-active"));
   }
@@ -5744,6 +5745,7 @@ html.film-fixed body main #credits.film-credits-reel {
     transitionTo(idx + delta, false);
   }
 
+  let suppressStageClick = false;
   toggleBtn?.addEventListener("click", (e) => {
     e.stopPropagation();
     togglePause();
@@ -5757,8 +5759,129 @@ html.film-fixed body main #credits.film-credits-reel {
     step(1);
   });
   stage?.addEventListener("click", () => {
+    if (suppressStageClick) return;
     togglePause();
   });
+
+  // Trackpad two-finger horizontal swipe on desktop web (120Hz ProMotion tuned)
+  let wheelAcc = 0, wheelDir = 0, wheelLocked = false;
+  let lastWheelFire = 0, minTailAbs = Infinity;
+  let wheelEndTimer = null, wheelIdleTimer = null;
+  function resetWheelSwipe() {
+    wheelAcc = 0;
+    wheelDir = 0;
+    wheelLocked = false;
+    minTailAbs = Infinity;
+    clearTimeout(wheelEndTimer);
+    clearTimeout(wheelIdleTimer);
+  }
+  function onCreditsWheel(e) {
+    if (!active) return;
+    if (document.querySelector(".film-modal.active, .video-modal.active, .pitch-deck-popup.active")) return;
+    const rawX = e.deltaMode === 1 ? e.deltaX * 16 : e.deltaX;
+    const rawY = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+    const absX = Math.abs(rawX);
+    const absY = Math.abs(rawY);
+    if (absX <= absY || absX < 0.5) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    const now = Date.now();
+    const dir = rawX > 0 ? 1 : -1;
+
+    clearTimeout(wheelIdleTimer);
+    wheelIdleTimer = setTimeout(() => {
+      wheelAcc = 0;
+    }, 160);
+
+    if (wheelLocked) {
+      clearTimeout(wheelEndTimer);
+      wheelEndTimer = setTimeout(() => {
+        wheelLocked = false;
+        wheelAcc = 0;
+        minTailAbs = Infinity;
+      }, Math.max(180, 340 - (now - lastWheelFire)));
+
+      if (dir !== wheelDir && now - lastWheelFire > 180) {
+        wheelLocked = false;
+        wheelAcc = 0;
+        minTailAbs = Infinity;
+      } else if (now - lastWheelFire > 300 && absX >= 8 && absX > minTailAbs + 5) {
+        wheelLocked = false;
+        wheelAcc = 0;
+        minTailAbs = Infinity;
+      } else {
+        if (absX < minTailAbs) minTailAbs = absX;
+        return;
+      }
+    }
+
+    if (dir !== wheelDir) {
+      wheelAcc = 0;
+      wheelDir = dir;
+    }
+
+    wheelAcc += rawX;
+    if (Math.abs(wheelAcc) >= 28) {
+      lastWheelFire = now;
+      wheelAcc = 0;
+      wheelLocked = true;
+      minTailAbs = absX;
+      clearTimeout(wheelEndTimer);
+      wheelEndTimer = setTimeout(() => {
+        wheelLocked = false;
+        wheelAcc = 0;
+        minTailAbs = Infinity;
+      }, 340);
+      step(dir);
+    }
+  }
+  window.addEventListener("wheel", onCreditsWheel, { passive: false, capture: true });
+
+  // Mouse / pen drag swipe on desktop web
+  let dragStartX = 0, dragStartY = 0, dragging = false;
+  stage?.addEventListener("pointerdown", (e) => {
+    if (!active || e.pointerType === "touch" || e.button !== 0) return;
+    dragging = true;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+  });
+  window.addEventListener("pointerup", (e) => {
+    if (!dragging) return;
+    dragging = false;
+    const dx = e.clientX - dragStartX;
+    const dy = e.clientY - dragStartY;
+    if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+      suppressStageClick = true;
+      setTimeout(() => { suppressStageClick = false; }, 120);
+      step(dx < 0 ? 1 : -1);
+    }
+  });
+  window.addEventListener("pointercancel", () => { dragging = false; });
+
+  // Horizontal touch swipe on mobile
+  let startX = 0, startY = 0, trackingTouch = false;
+  section.addEventListener("touchstart", (e) => {
+    if (!active || e.touches.length !== 1 || e.target.closest(".credits-controls")) {
+      trackingTouch = false;
+      return;
+    }
+    trackingTouch = true;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+  }, { passive: true });
+  section.addEventListener("touchend", (e) => {
+    if (!trackingTouch || !e.changedTouches.length) return;
+    trackingTouch = false;
+    const dx = e.changedTouches[0].clientX - startX;
+    const dy = e.changedTouches[0].clientY - startY;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      e.stopPropagation();
+      step(dx < 0 ? 1 : -1);
+    }
+  }, { passive: true });
+
   document.addEventListener("keydown", (e) => {
     if (!active) return;
     if (e.key === "ArrowLeft") {
