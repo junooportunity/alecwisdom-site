@@ -5237,7 +5237,11 @@ nav.nav a, #viewerNav a {
       }
     }
     if (bot > 0) {
-      const topVal = Math.min(vh - 30, Math.round(bot + 16)) + "px";
+      const gap = active.classList.contains("bio-content")
+        ? Math.round(Math.max(46, Math.min(68, (vh - bot) * 0.25)))
+        : 16;
+      const maxTop = active.classList.contains("bio-content") ? vh - 54 : vh - 30;
+      const topVal = Math.min(maxTop, Math.round(bot + gap)) + "px";
       if (cue.style.top !== topVal) cue.style.top = topVal;
       if (cue.style.bottom !== "auto") cue.style.bottom = "auto";
     } else {

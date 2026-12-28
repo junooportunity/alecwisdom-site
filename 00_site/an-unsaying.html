@@ -4589,7 +4589,7 @@ function next(){go(idx+1)}function prev(){go(idx-1)}
   // Capture on the document before embedded-browser scrolling takes the gesture.
   document.addEventListener('touchstart',e=>{
     touchStart=e.touches.length===1&&!isZoomed()&&Date.now()>=sceneTransitionUntil?
-      {x:e.touches[0].clientX,y:e.touches[0].clientY,scene:idx,consumed:false,gallery:!!e.target.closest('.bts-track, .stills-grid'),axis:null,lastY:e.touches[0].clientY,stackScroll:scenes[idx].id==='stills'}:null;
+      {x:e.touches[0].clientX,y:e.touches[0].clientY,scene:idx,consumed:false,gallery:!!e.target.closest('.bts-track, .stills-grid, .stills-stage'),axis:null,lastY:e.touches[0].clientY,stackScroll:scenes[idx].id==='stills'}:null;
   },{passive:true,capture:true});
   document.addEventListener('touchmove',e=>{
     if(e.target.closest('.video-modal, .pitch-deck-popup'))return;
@@ -5293,10 +5293,19 @@ html.film-fixed body main #stills .stills-tick[aria-current="true"]::before {
     preload(idx + 1);
   }
 
+  let suppressHitClick = false;
   btnPrev?.addEventListener("click", (e) => { e.stopPropagation(); go(idx - 1, false); });
   btnNext?.addEventListener("click", (e) => { e.stopPropagation(); go(idx + 1, false); });
-  hitPrev?.addEventListener("click", (e) => { e.stopPropagation(); go(idx - 1, false); });
-  hitNext?.addEventListener("click", (e) => { e.stopPropagation(); go(idx + 1, false); });
+  hitPrev?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (suppressHitClick) { suppressHitClick = false; return; }
+    go(idx - 1, false);
+  });
+  hitNext?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (suppressHitClick) { suppressHitClick = false; return; }
+    go(idx + 1, false);
+  });
 
   document.addEventListener("keydown", (e) => {
     if (!section.classList.contains("scene-on")) return;
@@ -5310,14 +5319,102 @@ html.film-fixed body main #stills .stills-tick[aria-current="true"]::before {
     }
   });
 
-  let startX = 0, startY = 0;
-  viewport?.addEventListener("touchstart", (e) => {
-    if (e.touches.length !== 1) return;
+  // Trackpad / horizontal wheel swipe on desktop web
+  let lastWheelFire = 0;
+  let lastWheelTs = 0;
+  let lastWheelDir = 0;
+  let prevAbsX = 0;
+  let accWheelX = 0;
+  let inMomentumTail = false;
+  window.addEventListener("wheel", (e) => {
+    if (!section.classList.contains("scene-on")) return;
+    if (document.querySelector(".film-modal.active, .video-modal.active, .pitch-deck-popup.active")) return;
+    const absX = Math.abs(e.deltaX);
+    const absY = Math.abs(e.deltaY);
+    if (absX <= absY * 1.15 || absX < 1) return;
+    e.preventDefault();
+
+    const now = Date.now();
+    const dir = e.deltaX > 0 ? 1 : -1;
+    const paused = (now - lastWheelTs) > 150;
+    lastWheelTs = now;
+
+    if (paused || dir !== lastWheelDir) {
+      accWheelX = 0;
+      prevAbsX = 0;
+      inMomentumTail = false;
+      lastWheelDir = dir;
+    }
+
+    // Reject decaying macOS trackpad inertia after a swipe fires until a new stroke rises or pauses
+    if (inMomentumTail) {
+      if (now - lastWheelFire > 360 && absX >= 14 && absX > prevAbsX + 4) {
+        inMomentumTail = false;
+      } else {
+        prevAbsX = absX;
+        return;
+      }
+    }
+
+    if (now - lastWheelFire < 360) {
+      prevAbsX = absX;
+      return;
+    }
+
+    if (absX >= 18) {
+      lastWheelFire = now;
+      accWheelX = 0;
+      inMomentumTail = true;
+      prevAbsX = absX;
+      go(idx + dir, false);
+      return;
+    }
+
+    if (absX >= prevAbsX) accWheelX += e.deltaX;
+    prevAbsX = absX;
+    if (Math.abs(accWheelX) >= 44) {
+      lastWheelFire = now;
+      accWheelX = 0;
+      inMomentumTail = true;
+      go(idx + dir, false);
+    }
+  }, { passive: false });
+
+  // Mouse / pen drag swipe on desktop web
+  let dragStartX = 0, dragStartY = 0, dragging = false;
+  viewport?.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "touch" || e.button !== 0) return;
+    dragging = true;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+  });
+  window.addEventListener("pointerup", (e) => {
+    if (!dragging) return;
+    dragging = false;
+    const dx = e.clientX - dragStartX;
+    const dy = e.clientY - dragStartY;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      suppressHitClick = true;
+      setTimeout(() => { suppressHitClick = false; }, 100);
+      go(dx < 0 ? idx + 1 : idx - 1, false);
+    }
+  });
+  window.addEventListener("pointercancel", () => { dragging = false; });
+
+  // Touch swipe across the entire stills scene on mobile
+  let startX = 0, startY = 0, trackingTouch = false;
+  section.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1 || e.target.closest(".stills-controls")) {
+      trackingTouch = false;
+      return;
+    }
+    trackingTouch = true;
     startX = e.touches[0].clientX;
     startY = e.touches[0].clientY;
   }, { passive: true });
-  viewport?.addEventListener("touchend", (e) => {
-    if (!e.changedTouches.length) return;
+  section.addEventListener("touchend", (e) => {
+    if (!trackingTouch || !e.changedTouches.length) return;
+    trackingTouch = false;
     const dx = e.changedTouches[0].clientX - startX;
     const dy = e.changedTouches[0].clientY - startY;
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
