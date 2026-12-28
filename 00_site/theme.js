@@ -284,41 +284,71 @@ html[data-theme="dark"] body {
   min-height: 100lvh !important;
 }
 /* Dark mode: keep grain strictly in negative space (opaque backing behind every glass frame, pill, arrow & icon) */
-html[data-theme="dark"] .glass-frame:not(.epk-link):not(.hero-screener),
-html[data-theme="dark"] .poster-frame,
-html[data-theme="dark"] .poster-glass-frame,
-html[data-theme="dark"] .mscene .poster-glass-frame,
-html[data-theme="dark"] #unsaying .poster-glass-frame,
-html[data-theme="dark"] .stills-frame,
-html[data-theme="dark"] .single-still-frame,
-html[data-theme="dark"] .bts-video-frame,
-html[data-theme="dark"] .bts-photo-frame,
-html[data-theme="dark"] .cast-photo,
-html[data-theme="dark"] .footer-icon,
-html[data-theme="dark"] #viewerNav,
-html[data-theme="dark"] .nav,
-html[data-theme="dark"] .section-label,
-html[data-theme="dark"] .hero-contact-pill,
-html[data-theme="dark"] #screenerRequestTrigger,
-html[data-theme="dark"] .epk-link,
-html[data-theme="dark"] .action-pill,
-html[data-theme="dark"] .screener-pill,
-html[data-theme="dark"] .home-pill,
-html[data-theme="dark"] .pill,
-html[data-theme="dark"] #contents-button,
-html[data-theme="dark"] #close-contents,
-html[data-theme="dark"] .narration-player,
-html[data-theme="dark"] .deck-arrow,
-html[data-theme="dark"] .feature-nav-btn,
-html[data-theme="dark"] .gallery-nav-btn,
-html[data-theme="dark"] .cast-nav-btn,
-html[data-theme="dark"] .stills-arrow,
-html[data-theme="dark"] .bts-arrow,
-html[data-theme="dark"] #credits .credits-ctrl-btn,
-html[data-theme="dark"] #credits .credits-toggle-btn,
-html[data-theme="dark"] .film-modal-cta,
-html[data-theme="dark"] .pitch-deck-popup-submit {
+html[data-theme="dark"] body .glass-frame:not(.epk-link):not(.hero-screener),
+html[data-theme="dark"] body.is-mobile-webkit .glass-frame:not(.epk-link):not(.hero-screener),
+html[data-theme="dark"] body .poster-frame,
+html[data-theme="dark"] body .poster-glass-frame,
+html[data-theme="dark"] body .mscene .poster-glass-frame,
+html[data-theme="dark"] body #unsaying .poster-glass-frame,
+html[data-theme="dark"] body .stills-frame,
+html[data-theme="dark"] body .single-still-frame,
+html[data-theme="dark"] body .bts-video-frame,
+html[data-theme="dark"] body .bts-photo-frame,
+html[data-theme="dark"] body .cast-photo,
+html[data-theme="dark"] body #monos-logo-section .footer-icon,
+html[data-theme="dark"] body .contact-footer .footer-icon,
+html[data-theme="dark"] body .footer-icon,
+html[data-theme="dark"] body #viewerNav,
+html[data-theme="dark"] body #viewerScenePill,
+html[data-theme="dark"] body .project-modal-close,
+html[data-theme="dark"] body .nav,
+html[data-theme="dark"] body .section-label,
+html[data-theme="dark"] body .hero-contact-pill,
+html[data-theme="dark"] body #screenerRequestTrigger,
+html[data-theme="dark"] body .epk-link,
+html[data-theme="dark"] body .action-pill,
+html[data-theme="dark"] body .screener-pill,
+html[data-theme="dark"] body .home-pill,
+html[data-theme="dark"] body .pill,
+html[data-theme="dark"] body #contents-button,
+html[data-theme="dark"] body #close-contents,
+html[data-theme="dark"] body .narration-player,
+html[data-theme="dark"] body .deck-arrow,
+html[data-theme="dark"] body .feature-nav-btn,
+html[data-theme="dark"] body .gallery-nav-btn,
+html[data-theme="dark"] body .cast-nav-btn,
+html[data-theme="dark"] body .stills-arrow,
+html[data-theme="dark"] body .bts-arrow,
+html[data-theme="dark"] body #credits .credits-ctrl-btn,
+html[data-theme="dark"] body #credits .credits-toggle-btn,
+html[data-theme="dark"] body .film-modal-cta,
+html[data-theme="dark"] body .pitch-deck-popup-submit,
+html[data-theme="dark"] body .assets-panel {
   background-color: #080808 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-theme="dark"] body #viewerNav::after,
+html[data-theme="dark"] body #viewerScenePill::after,
+html[data-theme="dark"] body .project-modal-close::after,
+html[data-theme="dark"] body .nav::after,
+html[data-theme="dark"] body .section-label::after,
+html[data-theme="dark"] body .hero-contact-pill::after,
+html[data-theme="dark"] body #screenerRequestTrigger::after,
+html[data-theme="dark"] body .epk-link::after,
+html[data-theme="dark"] body #contents-button::after,
+html[data-theme="dark"] body #close-contents::after,
+html[data-theme="dark"] body .narration-player::after,
+html[data-theme="dark"] body .film-modal-cta::after,
+html[data-theme="dark"] body .pitch-deck-popup-submit::after,
+html[data-theme="dark"] body #monos-logo-section .footer-icon::after,
+html[data-theme="dark"] body .contact-footer .footer-icon::after,
+html[data-theme="dark"] body .footer-icon::after {
+  display: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  filter: none !important;
+  -webkit-filter: none !important;
 }
 html.aw-grain-root body,
 html.aw-grain-root #awCanvasBackdrop {
@@ -501,29 +531,42 @@ html[data-theme="light"] #optical-plate .flank-caption { color: rgba(16, 15, 13,
 html[data-theme="light"] #swipe-study { --swipe-line: rgba(16, 15, 13, 0.34) !important; color: #141311 !important; }
 html[data-theme="light"] #swipe-study svg { stroke: rgba(16, 15, 13, 0.38) !important; }
 
-/* ---------- Authentic Apple Liquid Glass Pills & Arrows (ZERO Drop Shadows, Pure Black Small Pill Text) ---------- */
-html[data-theme="light"] #viewerNav,
-html[data-theme="light"] .nav,
-html[data-theme="light"] .hero-contact-pill,
-html[data-theme="light"] .section-label,
-html[data-theme="light"] #contents-button,
-html[data-theme="light"] .narration-player,
-html[data-theme="light"] #close-contents,
-html[data-theme="light"] .film-modal-cta,
-html[data-theme="light"] .pitch-deck-popup-submit,
+/* ---------- Authentic Apple Liquid Glass Pills & Arrows (ZERO Drop Shadows, Opaque Backing, Pure Black Text) ---------- */
+html[data-theme="light"] body #viewerNav,
+html[data-theme="light"] body #viewerScenePill,
+html[data-theme="light"] body .project-modal-close,
+html[data-theme="light"] body .nav,
+html[data-theme="light"] body .hero-contact-pill,
+html[data-theme="light"] body .section-label,
+html[data-theme="light"] body #contents-button,
+html[data-theme="light"] body .narration-player,
+html[data-theme="light"] body #close-contents,
+html[data-theme="light"] body .film-modal-cta,
+html[data-theme="light"] body .pitch-deck-popup-submit,
 html[data-theme="light"] body #unsaying #screenerRequestTrigger,
 html[data-theme="light"] body.is-mobile-webkit #screenerRequestTrigger.glass-frame,
-html[data-theme="light"] #screenerRequestTrigger,
+html[data-theme="light"] body #screenerRequestTrigger,
 html[data-theme="light"] body #film-story .epk-link,
 html[data-theme="light"] body .epk-link.glass-frame,
 html[data-theme="light"] body.is-mobile-webkit .epk-link.glass-frame,
-html[data-theme="light"] .epk-link {
-  background: transparent !important;
+html[data-theme="light"] body .epk-link {
+  background: #f6f3ec !important;
+  background-color: #f6f3ec !important;
   border: none !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   color: #000000 !important;
+}
+html[data-theme="light"] body #viewerScenePill,
+html[data-theme="light"] body .project-modal-close,
+html[data-theme="light"] body .section-label,
+html[data-theme="light"] body .hero-contact-pill,
+html[data-theme="light"] body #unsaying #screenerRequestTrigger,
+html[data-theme="light"] body #screenerRequestTrigger,
+html[data-theme="light"] body #film-story .epk-link,
+html[data-theme="light"] body .epk-link {
+  border-radius: 50px !important;
 }
 html[data-theme="light"] body #film-story .epk-link,
 html[data-theme="light"] body .epk-link.glass-frame,
@@ -535,6 +578,7 @@ html[data-theme="light"] #screenerRequestTrigger {
 }
 html[data-theme="light"] .hero-contact-pill,
 html[data-theme="light"] .section-label,
+html[data-theme="light"] #viewerScenePill,
 html[data-theme="light"] #contents-button,
 html[data-theme="light"] .narration-player,
 html[data-theme="light"] #close-contents,
@@ -551,22 +595,24 @@ html[data-theme="light"] .epk-link span {
   color: #000000 !important;
 }
 
-html[data-theme="light"] #viewerNav::before,
-html[data-theme="light"] .nav::before,
-html[data-theme="light"] .hero-contact-pill::before,
-html[data-theme="light"] .section-label::before,
-html[data-theme="light"] #contents-button::before,
-html[data-theme="light"] .narration-player::before,
-html[data-theme="light"] #close-contents::before,
-html[data-theme="light"] .film-modal-cta::before,
-html[data-theme="light"] .pitch-deck-popup-submit::before,
+html[data-theme="light"] body #viewerNav::before,
+html[data-theme="light"] body #viewerScenePill::before,
+html[data-theme="light"] body .project-modal-close::before,
+html[data-theme="light"] body .nav::before,
+html[data-theme="light"] body .hero-contact-pill::before,
+html[data-theme="light"] body .section-label::before,
+html[data-theme="light"] body #contents-button::before,
+html[data-theme="light"] body .narration-player::before,
+html[data-theme="light"] body #close-contents::before,
+html[data-theme="light"] body .film-modal-cta::before,
+html[data-theme="light"] body .pitch-deck-popup-submit::before,
 html[data-theme="light"] body #unsaying #screenerRequestTrigger::before,
 html[data-theme="light"] body.is-mobile-webkit #screenerRequestTrigger.glass-frame::before,
-html[data-theme="light"] #screenerRequestTrigger::before,
+html[data-theme="light"] body #screenerRequestTrigger::before,
 html[data-theme="light"] body #film-story .epk-link::before,
 html[data-theme="light"] body .epk-link.glass-frame::before,
 html[data-theme="light"] body.is-mobile-webkit .epk-link.glass-frame::before,
-html[data-theme="light"] .epk-link::before {
+html[data-theme="light"] body .epk-link::before {
   display: block !important;
   z-index: -1 !important;
   background: linear-gradient(
@@ -590,44 +636,47 @@ html[data-theme="light"] body #film-story .epk-link::after {
   border-radius: 50px !important;
 }
 
-html[data-theme="light"] #viewerNav::after,
-html[data-theme="light"] .nav::after,
-html[data-theme="light"] .hero-contact-pill::after,
-html[data-theme="light"] .section-label::after,
-html[data-theme="light"] #contents-button::after,
-html[data-theme="light"] .narration-player::after,
-html[data-theme="light"] #close-contents::after,
-html[data-theme="light"] .film-modal-cta::after,
-html[data-theme="light"] .pitch-deck-popup-submit::after,
+html[data-theme="light"] body #viewerNav::after,
+html[data-theme="light"] body #viewerScenePill::after,
+html[data-theme="light"] body .project-modal-close::after,
+html[data-theme="light"] body .nav::after,
+html[data-theme="light"] body .hero-contact-pill::after,
+html[data-theme="light"] body .section-label::after,
+html[data-theme="light"] body #contents-button::after,
+html[data-theme="light"] body .narration-player::after,
+html[data-theme="light"] body #close-contents::after,
+html[data-theme="light"] body .film-modal-cta::after,
+html[data-theme="light"] body .pitch-deck-popup-submit::after,
 html[data-theme="light"] body #unsaying #screenerRequestTrigger::after,
 html[data-theme="light"] body.is-mobile-webkit #screenerRequestTrigger.glass-frame::after,
-html[data-theme="light"] #screenerRequestTrigger::after,
+html[data-theme="light"] body #screenerRequestTrigger::after,
 html[data-theme="light"] body #film-story .epk-link::after,
 html[data-theme="light"] body .epk-link.glass-frame::after,
 html[data-theme="light"] body.is-mobile-webkit .epk-link.glass-frame::after,
-html[data-theme="light"] .epk-link::after {
+html[data-theme="light"] body .epk-link::after {
+  display: none !important;
   filter: none !important;
   -webkit-filter: none !important;
-  backdrop-filter: blur(20px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
-html[data-theme="light"] .hero-contact-pill:hover::before,
-html[data-theme="light"] #contents-button:hover::before,
-html[data-theme="light"] .narration-player:hover::before,
-html[data-theme="light"] #close-contents:hover::before,
-html[data-theme="light"] .film-modal-cta:hover::before,
-html[data-theme="light"] .pitch-deck-popup-submit:hover::before,
+html[data-theme="light"] body .hero-contact-pill:hover::before,
+html[data-theme="light"] body #contents-button:hover::before,
+html[data-theme="light"] body .narration-player:hover::before,
+html[data-theme="light"] body #close-contents:hover::before,
+html[data-theme="light"] body .film-modal-cta:hover::before,
+html[data-theme="light"] body .pitch-deck-popup-submit:hover::before,
 html[data-theme="light"] body #unsaying #screenerRequestTrigger:hover::before,
-html[data-theme="light"] #screenerRequestTrigger:hover::before,
+html[data-theme="light"] body #screenerRequestTrigger:hover::before,
 html[data-theme="light"] body #film-story .epk-link:hover::before,
 html[data-theme="light"] body .epk-link.glass-frame:hover::before,
-html[data-theme="light"] .epk-link:hover::before {
+html[data-theme="light"] body .epk-link:hover::before {
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.95) 0%,
-    rgba(255, 255, 255, 0.52) 50%,
-    rgba(255, 255, 255, 0.72) 100%
+    #ffffff 0%,
+    #f9f7f2 50%,
+    #fcfbf8 100%
   ) !important;
   box-shadow:
     inset 0 1.5px 1px rgba(255, 255, 255, 1),
@@ -649,7 +698,8 @@ html[data-theme="light"].film-fixed body main #cast-gallery .cast-gallery-shell 
 html[data-theme="light"].film-fixed body main #film-bts-photos .bts-arrow,
 html[data-theme="light"] #credits .credits-ctrl-btn,
 html[data-theme="light"] #credits .credits-toggle-btn {
-  background: linear-gradient(
+  background-color: #f6f3ec !important;
+  background-image: linear-gradient(
     180deg,
     #fdfcf9 0%,
     #f6f3ec 48%,
@@ -686,17 +736,29 @@ html[data-theme="light"].film-fixed body main #cast-gallery .cast-gallery-shell 
 html[data-theme="light"].film-fixed body main #film-bts-photos .bts-arrow:hover,
 html[data-theme="light"] #credits .credits-ctrl-btn:hover,
 html[data-theme="light"] #credits .credits-toggle-btn:hover {
-  background: linear-gradient(
+  background-color: #f9f7f2 !important;
+  background-image: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.96) 0%,
-    rgba(255, 255, 255, 0.52) 50%,
-    rgba(255, 255, 255, 0.72) 100%
+    #ffffff 0%,
+    #f9f7f2 50%,
+    #fcfbf8 100%
   ) !important;
   box-shadow:
     inset 0 1.5px 1px rgba(255, 255, 255, 1),
     inset 0 -1px 1.5px rgba(20, 18, 14, 0.10),
     0 0 0 0.75px rgba(20, 18, 14, 0.25) !important;
   color: #000000 !important;
+}
+html[data-theme="light"] .action-pill::after,
+html[data-theme="light"] .screener-pill::after,
+html[data-theme="light"] .home-pill::after,
+html[data-theme="light"] .feature-nav-btn::after,
+html[data-theme="light"] .deck-arrow::after,
+html[data-theme="light"] .gallery-nav-btn::after,
+html[data-theme="light"] .cast-nav-btn::after {
+  display: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 /* Stills inline rail ticks: pure minimal dashes (NEVER bubbles/pills!) */

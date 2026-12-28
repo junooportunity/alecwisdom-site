@@ -215,7 +215,7 @@
   @media (prefers-reduced-motion: reduce) {
     #optical-plate .flank { display: none !important; }
   }
-  /* 35mm 24fps canvas grain (strictly BEHIND all page content & artwork; feathered at iOS Safari top/bottom bars) */
+  /* 35mm 24fps canvas grain (strictly BEHIND all page content & artwork; full-bleed GPU overscan) */
   #opGrainLayer {
     position: fixed;
     top: -260px;
@@ -230,17 +230,6 @@
     opacity: 0.25;
     transition: opacity 0.45s ease;
     will-change: transform;
-  }
-  @media (pointer: coarse) {
-    #opGrainLayer {
-      top: 0;
-      right: 0;
-      bottom: 0;
-      left: 0;
-      min-height: 0;
-      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 56px, #000 calc(100% - 56px), transparent 100%);
-      mask-image: linear-gradient(to bottom, transparent 0%, #000 56px, #000 calc(100% - 56px), transparent 100%);
-    }
   }
   html[data-theme="light"] #opGrainLayer { opacity: 0.34; }
   @media (prefers-reduced-motion: reduce) {
@@ -567,8 +556,7 @@
     });
   });
 
-  /* ---- Subtle 24fps Silver-Halide Canvas Grain (feathered at iOS Safari top/bottom bars) ---- */
-  const usePosGrain = matchMedia('(pointer: coarse)').matches;
+  /* ---- Subtle 24fps Silver-Halide Canvas Grain (full-bleed GPU overscan) ---- */
   const grainEl = document.createElement('div');
   grainEl.id = 'opGrainLayer';
   grainEl.setAttribute('aria-hidden', 'true');
@@ -615,8 +603,7 @@
             lastTs = ts;
             step = (step + 1) % steps.length;
             const [ox, oy] = steps[step];
-            if (usePosGrain) grainEl.style.backgroundPosition = `${ox}px ${oy}px`;
-            else grainEl.style.transform = `translate3d(${ox}px, ${oy}px, 0)`;
+            grainEl.style.transform = `translate3d(${ox}px, ${oy}px, 0)`;
           }
         }
         requestAnimationFrame(tickGrain);
