@@ -303,8 +303,139 @@
     .contact-lead { margin-top: 6px; }
     .contact-location { margin-top: 5px; }
 
+    /* Desktop-only footer inside the optical plate frame */
+    .contact-footer {
+      position: fixed;
+      left: 24px;
+      right: 24px;
+      bottom: 22px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 24px 11px;
+      border-top: 0.5px solid rgba(255, 255, 255, 0.09);
+      text-align: center;
+      animation: fadeIn 0.55s ease-out both;
+    }
+    .contact-footer .footer-icons {
+      display: flex;
+      gap: 0.85rem;
+      align-items: center;
+      justify-content: center;
+    }
+    .contact-footer .footer-icon {
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      border-radius: 10px;
+      isolation: isolate;
+      transition: all 0.3s ease;
+      text-decoration: none;
+    }
+    .contact-footer .footer-icon::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      border-radius: 10px;
+      box-shadow: inset 0 0 var(--lg-shadow-blur) var(--lg-shadow-spread) var(--lg-shadow-color);
+      background-color: rgba(var(--lg-tint-color), var(--lg-tint-opacity));
+      border: var(--lg-border-width) solid var(--lg-border-color);
+      pointer-events: none;
+      transition: box-shadow 0.3s ease;
+    }
+    .contact-footer .footer-icon::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: 10px;
+      backdrop-filter: blur(var(--lg-frost-blur));
+      -webkit-backdrop-filter: blur(var(--lg-frost-blur));
+      filter: url(#glass-distortion);
+      -webkit-filter: url(#glass-distortion);
+      isolation: isolate;
+    }
+    .contact-footer .footer-icon:hover::before {
+      box-shadow: inset 0 0 calc(var(--lg-shadow-blur) + 2px) var(--lg-shadow-spread) var(--lg-shadow-color);
+    }
+    .contact-footer .footer-icon svg {
+      position: relative;
+      z-index: 1;
+      width: 16px;
+      height: 16px;
+      fill: #888888;
+      transition: fill 0.3s ease;
+    }
+    .contact-footer .footer-icon:hover svg {
+      fill: #aaaaaa;
+    }
+    .contact-footer .footer-icon svg.imdb-mark {
+      width: 24px;
+      height: 16px;
+    }
+    .contact-footer .footer-copyright {
+      font-family: "Times New Roman", Times, serif;
+      font-size: 0.62rem;
+      line-height: 1;
+      color: #555555;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+    html[data-theme="light"] .contact-footer {
+      border-top-color: rgba(20, 18, 14, 0.12);
+    }
+    html[data-theme="light"] .contact-footer .footer-icon {
+      background: transparent;
+      border: 0.65px solid rgba(20, 18, 14, 0.26);
+      box-shadow: none;
+    }
+    html[data-theme="light"] .contact-footer .footer-icon:hover {
+      background: rgba(20, 18, 14, 0.04);
+      border-color: rgba(20, 18, 14, 0.48);
+    }
+    html[data-theme="light"] .contact-footer .footer-icon::before,
+    html[data-theme="light"] .contact-footer .footer-icon::after {
+      display: none;
+    }
+    html[data-theme="light"] .contact-footer .footer-icon svg {
+      fill: #141311;
+      opacity: 0.86;
+    }
+    html[data-theme="light"] .contact-footer .footer-icon:hover svg {
+      fill: #000000;
+      opacity: 1;
+    }
+    html[data-theme="light"] .contact-footer .footer-copyright {
+      color: #5c5952;
+    }
+
+    @media (min-width: 821px) and (min-height: 621px) {
+      html body.op-contact main.contact-scene,
+      main.contact-scene {
+        padding-top: 111px !important;
+        padding-bottom: 98px !important;
+      }
+      html body.op-contact main.contact-scene .portrait-container img,
+      main.contact-scene .portrait-container img {
+        max-height: calc(100vh - 365px) !important;
+        max-width: min(72vw, 430px) !important;
+        width: auto !important;
+      }
+      .contact-copy-tip {
+        top: calc(100% + 7px);
+      }
+    }
+
     @media (hover: none), (pointer: coarse) {
-      .nav::after { filter: none !important; -webkit-filter: none !important; }
+      .nav::after,
+      .contact-footer .footer-icon::after { filter: none !important; -webkit-filter: none !important; }
     }
     @media (max-width: 900px) {
       .nav {
@@ -312,6 +443,9 @@
         padding: 6px 0;
       }
       .nav a { padding: 7px 4px; }
+    }
+    @media (max-width: 820px), ((pointer: coarse) and (max-height: 500px)), (max-height: 620px) {
+      .contact-footer { display: none !important; }
     }
     @media (max-width: 820px), ((pointer: coarse) and (max-height: 500px)) {
       .contact-scene {
@@ -424,6 +558,22 @@
       </div>
     </div>
   </main>
+
+  <footer class="contact-footer" aria-label="Footer">
+    <div class="footer-icons">
+      <a href="https://www.imdb.com/name/nm10572249/?ref_=nv_sr_srsg_0_tt_1_nm_4_in_0_q_alec%2520wisdom" target="_blank" rel="noopener noreferrer" class="footer-icon" aria-label="IMDb">
+        <svg class="imdb-mark" viewBox="2.4 7.7 19.6 8.6" xmlns="http://www.w3.org/2000/svg" width="24" height="20">
+          <path d="M4.7954 8.2603v7.3636H2.8899V8.2603h1.9055zm6.5367 0v7.3636H9.6707v-4.9704l-.6711 4.9704H7.813l-.6986-4.8618-.0066 4.8618h-1.668V8.2603h2.468c.0748.4476.1492.9694.2307 1.5734l.2712 1.8713.4407-3.4447h2.4817zm2.9772 1.3289c.0742.0404.122.108.1417.2034.0279.0953.0345.3118.0345.6442v2.8548c0 .4881-.0345.7867-.0955.8954-.0609.1152-.2304.1695-.5018.1695V9.5211c.204 0 .3457.0205.4211.0681zm-.0211 6.0347c.4543 0 .8006-.0265 1.0245-.0742.2304-.0477.4204-.1357.5694-.2648.1556-.1218.2642-.298.3251-.5219.0611-.2238.1021-.6648.1021-1.3224v-2.5832c0-.6986-.0271-1.1668-.0742-1.4039-.041-.237-.1431-.4543-.3126-.6437-.1695-.1973-.4198-.3324-.7456-.421-.3191-.0808-.8542-.1285-1.7694-.1285h-1.4244v7.3636h2.3051zm5.14-1.7827c0 .3523-.0199.5762-.0544.6708-.033.0947-.1894.1424-.3046.1424-.1086 0-.19-.0477-.2238-.1351-.041-.0887-.0609-.2986-.0609-.6238v-1.9469c0-.3324.0199-.5423.0543-.6237.0338-.0808.1086-.122.2171-.122.1153 0 .2709.0412.3114.1425.041.0947.0609.2986.0609.6032v1.8926zm-2.4747-5.5809v7.3636h1.7157l.1152-.4675c.1556.1894.3251.3324.5152.4271.1828.0881.4608.1357.678.1357.3047 0 .5629-.0748.7802-.237.2165-.1562.3589-.3462.4198-.5628.0543-.2173.0887-.543.0887-.9841v-2.0675c0-.4409-.0139-.7324-.0344-.8681-.0199-.1357-.0742-.2781-.1695-.4204-.1021-.1425-.2437-.251-.4272-.3325-.1834-.0742-.3999-.1152-.6576-.1152-.2172 0-.4952.0477-.6846.1285-.1835.0887-.353.2238-.5086.4007V8.2603h-1.8309z"/>
+        </svg>
+      </a>
+      <a href="https://www.instagram.com/alecwisdom" target="_blank" rel="noopener noreferrer" class="footer-icon" aria-label="Instagram">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
+        </svg>
+      </a>
+    </div>
+    <p class="footer-copyright">© 2027 Monos Pros Monon</p>
+  </footer>
 
   <script>
     (function () {
