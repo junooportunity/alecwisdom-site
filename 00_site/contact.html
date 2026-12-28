@@ -444,10 +444,10 @@
     }
     #contactBioTopPill[hidden] { display: none !important; }
 
-    /* Canonical Bio Typography (original Times New Roman italic form) */
+    /* Canonical Bio Typography (exact 1957dff Times New Roman italic form) */
     .bio-extended {
       color: #cccccc;
-      font-family: "Times New Roman", Times, serif;
+      font-family: 'Times New Roman', Times, serif;
       font-weight: 400;
       font-style: italic;
       letter-spacing: 0.3px;
@@ -487,6 +487,7 @@
       }
       .bio-content .bio-extended {
         max-width: 700px !important;
+        padding: 0 1rem !important;
         letter-spacing: 0.3px !important;
         font-size: clamp(1.04rem, 2.12vh, 1.24rem) !important;
         line-height: 1.60 !important;
@@ -700,29 +701,30 @@
         padding: 2px 14px;
       }
 
-      /* Mobile Bio Scene (original Times New Roman italic form) */
+      /* Mobile Bio Scene (exact 1957dff Times New Roman italic form) */
       .bio-content {
         justify-content: center !important;
-        padding-top: calc(var(--nav-top, 96px) + 44px) !important;
-        padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px)) !important;
-        padding-left: 28px !important;
-        padding-right: 28px !important;
+        padding-top: calc(var(--nav-top, 96px) + 30px) !important;
+        padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px)) !important;
+        padding-left: 18px !important;
+        padding-right: 18px !important;
         overflow-y: auto !important;
         -webkit-overflow-scrolling: touch;
       }
       .bio-content .bio-extended {
         width: 100%;
         max-width: 34rem !important;
-        letter-spacing: 0.2px !important;
-        font-size: clamp(13.0px, 1.68dvh, 14.8px) !important;
-        line-height: 1.44 !important;
+        padding: 0 !important;
+        letter-spacing: 0 !important;
+        font-size: clamp(14.8px, 1.90dvh, 16.6px) !important;
+        line-height: 1.36 !important;
         margin: 0 auto !important;
       }
       .bio-content .bio-extended p {
-        margin: 0 0 0.62em !important;
+        margin: 0 0 0.48em !important;
         text-indent: 1.5em !important;
         text-align: left !important;
-        text-wrap: pretty !important;
+        text-wrap: wrap !important;
       }
       .bio-content .bio-extended p:last-child {
         margin-bottom: 0 !important;
