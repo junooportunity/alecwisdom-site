@@ -3905,7 +3905,7 @@ html.mpm-intro-active body{position:fixed!important;inset:0!important;width:100%
   var nav = document.querySelector('.nav');
   if(nav) nav.id = 'viewerNav';
   var OUT = 420;              /* ghost-out before next appears */
-  var REFRACTORY = 960;       /* min ms between scene changes  */
+  var REFRACTORY = 760;       /* min ms between scene changes  */
   var idx = 0, lastFire = 0, sceneShownAt = 0;
   var bootPath = location.pathname.replace(/\/$/, '');
   var bootMap = { '/fiction': 1, '/narrative': 1, '/non-fiction': scenes.indexOf(document.getElementById('corpus')), '/henosis': scenes.indexOf(document.getElementById('corpus')) };
@@ -4047,7 +4047,7 @@ html.mpm-intro-active body{position:fixed!important;inset:0!important;width:100%
   var sceneTransitionUntil = 0;
   function go(n){
     var nowGo = Date.now();
-    if(nowGo < sceneTransitionUntil || (sceneShownAt && nowGo - sceneShownAt < 520) || !document.getElementById("opening-study").classList.contains("cleared")) return;
+    if(nowGo < sceneTransitionUntil || (sceneShownAt && nowGo - sceneShownAt < 320) || !document.getElementById("opening-study").classList.contains("cleared")) return;
     n = Math.max(0, Math.min(scenes.length-1, n));
     if(n === idx) return;
     vAcc = 0;
@@ -4125,22 +4125,22 @@ html.mpm-intro-active body{position:fixed!important;inset:0!important;width:100%
     vIdleTimer = setTimeout(function(){ vAcc = 0; }, 200);
 
     if(vLocked){
-      var vUnlock = Math.max(320, REFRACTORY - (now - lastFire));
+      var vUnlock = Math.max(190, REFRACTORY - (now - lastFire));
       clearTimeout(vEndTimer);
       vEndTimer = setTimeout(function(){ vLocked = false; vAcc = 0; vMinTail = Infinity; }, vUnlock);
-      if(dir !== vDir && now - lastFire > 560 && (!sceneShownAt || now - sceneShownAt >= 520)){
+      if(dir !== vDir && now - lastFire > 420){
         vLocked = false; vAcc = 0; vMinTail = Infinity;
-      } else if(now - lastFire > REFRACTORY && (!sceneShownAt || now - sceneShownAt >= 520) && abs >= 56 && abs >= vMinTail * 4 + 24){
+      } else if(now - lastFire > REFRACTORY && (!sceneShownAt || now - sceneShownAt >= 320) && abs >= 32 && abs >= vMinTail * 2.5 + 12){
         vLocked = false; vAcc = 0; vMinTail = Infinity;
       } else {
         if(abs < vMinTail) vMinTail = abs;
         return;
       }
     }
-    if(now - lastFire < REFRACTORY || (sceneShownAt && now - sceneShownAt < 520)) return;
+    if(now - lastFire < REFRACTORY || (sceneShownAt && now - sceneShownAt < 320)) return;
     if(dir !== vDir){ vAcc = 0; vDir = dir; }
     vAcc += d;
-    if(Math.abs(vAcc) >= 58){
+    if(Math.abs(vAcc) >= 44){
       vAcc = 0;
       vLocked = true;
       vMinTail = abs;
