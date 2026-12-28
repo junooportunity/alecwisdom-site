@@ -4,7 +4,7 @@
 <head>
   <script src="/theme.js?v=22"></script>
     <link rel="preload" as="image" href="01_images/Headshot/AlecW-optimized.webp?v=2" fetchpriority="high">
-    <style>html:not([data-theme="light"]){background:#080808}html[data-theme="light"]{background:#f4f1ea}html.mpm-boot body> :not(#opening-study){visibility:hidden!important}html.mpm-boot #opening-study{visibility:visible}</style>
+    <style>html:not([data-theme="light"]){background:#080808}html[data-theme="light"]{background:#f4f1ea}html.mpm-boot body> :not(#opening-study):not(#opGrainLayer){visibility:hidden!important}html.mpm-boot #opening-study,html.mpm-boot #opGrainLayer{visibility:visible}</style>
     <script>document.documentElement.classList.add('mpm-boot');</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -3286,12 +3286,10 @@ html.mpm-intro-active body{position:fixed!important;inset:0!important;width:100%
                             disable-pan
                             disable-zoom
                             disable-tap
-                            auto-rotate-delay="0"
-                            rotation-per-second="-8deg"
                             interpolation-decay="40"
                             camera-orbit="-38deg 82deg 0.72m"
-                            min-camera-orbit="auto 82deg 0.72m"
-                            max-camera-orbit="auto 82deg 0.72m"
+                            min-camera-orbit="auto 79deg 0.72m"
+                            max-camera-orbit="auto 85deg 0.72m"
                             camera-target="0m 0m 0m"
                             field-of-view="22deg" min-field-of-view="22deg" max-field-of-view="22deg"
                             interaction-prompt="none" shadow-intensity="0" exposure="1.3"
@@ -6148,10 +6146,10 @@ html[data-theme="light"] .bio-extended a.bio-inline-link:hover {
     text-align-last: left !important;
     letter-spacing: 0.024em !important;
     font-size: clamp(10.4px, 2.75vw, 12.0px) !important;
-    line-height: 1.62 !important;
+    line-height: 1.78 !important;
   }
   .bio-content .bio-extended p {
-    margin: 0 0 0.88em !important;
+    margin: 0 0 1.25em !important;
     text-indent: 0 !important;
     text-align: justify !important;
     text-align-last: left !important;
@@ -6218,7 +6216,8 @@ html.ms-intro-revealing #viewerNav:not(.hidden) {
   will-change: transform;
 }
 html[data-theme="light"] #opGrainLayer { opacity: 0.34; }
-html.ms-intro-hold #opGrainLayer { opacity: 0 !important; }
+html.mpm-boot #opGrainLayer,
+html.ms-intro-hold #opGrainLayer { z-index: 2147483647 !important; }
 @media (prefers-reduced-motion: reduce) {
   #opGrainLayer { opacity: 0.12; }
 }
@@ -6365,8 +6364,7 @@ html[data-theme="light"] #opVernier { color: #141311; }
       let step = 0, lastTs = 0;
       const interval = 1000 / 24;
       function tickGrain(ts) {
-        const introRunning = introEl && !introEl.classList.contains('cleared');
-        if (!reduced.matches && !introRunning && document.visibilityState === 'visible') {
+        if (!reduced.matches && document.visibilityState === 'visible') {
           if (ts - lastTs >= interval) {
             lastTs = ts;
             step = (step + 1) % steps.length;
@@ -6379,8 +6377,7 @@ html[data-theme="light"] #opVernier { color: #141311; }
       if (!reduced.matches) requestAnimationFrame(tickGrain);
     } catch (_) {}
   }
-  if ('requestIdleCallback' in window) requestIdleCallback(initGrain, { timeout: 600 });
-  else setTimeout(initGrain, 120);
+  initGrain();
 
   /* ---- 3. Calibrated optical-plate vernier rails (01–05) ---- */
   const vernier = document.createElement('div');
@@ -6492,35 +6489,39 @@ html[data-theme="light"] #opVernier { color: #141311; }
   updateVernier(false);
   setTimeout(() => updateVernier(false), 500);
 
-  /* ---- 4. Start at front-3/4 angle on open, then slowly auto-rotate horizontally + horizontal-only manual drag ---- */
+  /* ---- 4. Autonomous glacial drift on Henōsis 3D book (pauses on manual drag, zero spinning) ---- */
   const corpus = document.getElementById('corpus');
   const mv = corpus ? corpus.querySelector('model-viewer') : null;
-  if (mv) {
-    let bookStartTimer = 0;
-    function resetBookToStart() {
-      mv.removeAttribute('auto-rotate');
-      mv.setAttribute('camera-orbit', '-38deg 82deg 0.72m');
-      if (typeof mv.resetTurntableRotation === 'function') mv.resetTurntableRotation(0);
-      if (typeof mv.jumpCameraToGoal === 'function') mv.jumpCameraToGoal();
-    }
-    function syncBookRotate() {
-      clearTimeout(bookStartTimer);
-      const on = corpus.classList.contains('scene-on') && !reduced.matches;
-      resetBookToStart();
-      if (on) {
-        bookStartTimer = setTimeout(() => {
-          if (!corpus.classList.contains('scene-on') || reduced.matches) return;
-          mv.setAttribute('auto-rotate-delay', '0');
-          mv.setAttribute('auto-rotate', '');
-        }, 420);
-      }
-    }
-    mv.addEventListener('load', () => {
-      if (!corpus.classList.contains('scene-on')) resetBookToStart();
-      else syncBookRotate();
+  if (mv && !reduced.matches) {
+    const BASE_THETA = -38;
+    const BASE_PHI = 82;
+    const BASE_RADIUS = '0.72m';
+    let userDragging = false;
+    let resumeAt = 0;
+    const tStart = performance.now();
+
+    mv.addEventListener('pointerdown', () => { userDragging = true; });
+    window.addEventListener('pointerup', () => {
+      if (!userDragging) return;
+      userDragging = false;
+      resumeAt = performance.now() + 2600;
     });
-    syncBookRotate();
-    new MutationObserver(syncBookRotate).observe(corpus, { attributes: true, attributeFilter: ['class'] });
+    function tickBook(now) {
+      if (
+        !reduced.matches &&
+        corpus.classList.contains('scene-on') &&
+        !userDragging &&
+        now >= resumeAt &&
+        document.visibilityState === 'visible'
+      ) {
+        const sec = (now - tStart) / 1000;
+        const theta = BASE_THETA + Math.sin(sec * 0.42) * 5.2 + Math.sin(sec * 0.17) * 1.8;
+        const phi = BASE_PHI + Math.cos(sec * 0.31) * 2.1;
+        mv.setAttribute('camera-orbit', `${theta.toFixed(2)}deg ${phi.toFixed(2)}deg ${BASE_RADIUS}`);
+      }
+      requestAnimationFrame(tickBook);
+    }
+    requestAnimationFrame(tickBook);
   }
 })();
 </script>
