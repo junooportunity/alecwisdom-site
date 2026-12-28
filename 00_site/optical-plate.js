@@ -432,8 +432,9 @@
       `M${w - insetX} ${insetTop + gap} V${h - insetBot - gap}"/>`;
 
     const midY = (insetTop + (h - insetBot)) / 2;
-    const sideTicks = mobile ? '' :
-      `<path class="perim-tick" d="M${insetX - 4} ${midY} H${insetX + 6} M${w - insetX - 6} ${midY} H${w - insetX + 4} M${insetX} ${midY - 36} H${insetX + 4} M${insetX} ${midY + 36} H${insetX + 4} M${w - insetX - 4} ${midY - 36} H${w - insetX} M${w - insetX - 4} ${midY + 36} H${w - insetX}"/>`;
+    const hasVernier = root.classList.contains('op-has-vernier');
+    const sideTicks = (mobile || hasVernier) ? '' :
+      `<path class="perim-tick" d="M${insetX - 4} ${midY} H${insetX + 6} M${w - insetX - 6} ${midY} H${w - insetX + 4}"/>`;
 
     perimSvg.innerHTML = rules + sideTicks + crossMarkup;
   }
@@ -549,16 +550,11 @@
     vernierNumEl = document.getElementById('opVernierNum');
 
     const stops = vernierScenes.length;
-    const sub = stops <= 5 ? 4 : 3;
-    const total = (stops - 1) * sub;
     let lp = '', rp = '';
-    for (let i = 0; i <= total; i++) {
-      const y = ((i / total) * 340).toFixed(1);
-      const major = i % sub === 0;
-      const len = major ? 8 : 3.5;
-      const cls = major ? 'v-tick-major' : 'v-tick-minor';
-      lp += `<path class="${cls}" d="M0 ${y} H${len}"/>`;
-      rp += `<path class="${cls}" d="M${44 - len} ${y} H44"/>`;
+    for (let i = 0; i < stops; i++) {
+      const y = ((i / (stops - 1)) * 340).toFixed(1);
+      lp += `<path class="v-tick-major" d="M0 ${y} H7"/>`;
+      rp += `<path class="v-tick-major" d="M37 ${y} H44"/>`;
     }
     document.getElementById('opTicksLeft').innerHTML = lp;
     document.getElementById('opTicksRight').innerHTML = rp;
@@ -574,9 +570,9 @@
     vernierEl.classList.toggle('muted', muted);
     if (vIdx < 0) return;
 
-    const rail = vernierEl.querySelector('.v-rail.left');
-    const railH = rail ? rail.getBoundingClientRect().height : 340;
-    const y = vernierScenes.length > 1 ? (vIdx / (vernierScenes.length - 1)) * railH : 0;
+    const railPx = Math.min(280, Math.round(window.innerHeight * 0.34), Math.max(60, (vernierScenes.length - 1) * 56));
+    vernierEl.querySelectorAll('.v-rail').forEach((r) => { r.style.height = railPx + 'px'; });
+    const y = vernierScenes.length > 1 ? (vIdx / (vernierScenes.length - 1)) * railPx : 0;
     vernierLeftCursor.style.setProperty('--v-y', `${y.toFixed(1)}px`);
     vernierRightCursor.style.setProperty('--v-y', `${y.toFixed(1)}px`);
     vernierNumEl.textContent = pad2(vIdx + 1);

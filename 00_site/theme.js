@@ -568,7 +568,7 @@ html[data-theme="light"] img[src*="monos-logo-transparent.png"] {
 /* ---------- Optical Plate, Perimeter, Coordinates, Timecode, Flanks & Swipe Study ---------- */
 html[data-theme="light"] #optical-plate { color: #141311 !important; }
 html[data-theme="light"] #optical-plate .perim-rule { opacity: 0.14 !important; }
-html[data-theme="light"] #optical-plate .perim-tick { opacity: 0.25 !important; }
+html[data-theme="light"]:not(.op-has-vernier) #optical-plate .perim-tick { opacity: 0.25 !important; }
 html[data-theme="light"] #optical-plate .perim-cross { opacity: 0.34 !important; }
 html[data-theme="light"] #plateTopCoords { color: rgba(16, 15, 13, 0.48) !important; }
 html[data-theme="light"] #plateTimecodeBar .tc-tick { background: rgba(16, 15, 13, 0.28) !important; }
