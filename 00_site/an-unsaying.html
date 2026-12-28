@@ -4321,10 +4321,27 @@ html.film-fixed body main #cast-gallery .cast-photo{
     width:min(calc(var(--viewer-height,100dvh) * 0.18),163px)!important;
   }
   html.film-fixed body #unsaying.film-page-hero .poster-item{
-    width:min(354px,calc(100vw - 88px),calc((var(--viewer-height,100dvh) - var(--content-top,120px) - 110px) * 0.6667))!important;
+    width:min(286px,72vw,calc((var(--viewer-height,100dvh) - var(--content-top,140px) - 104px) * 0.6667))!important;
   }
+  [data-home-measure] .portrait-container { margin-bottom: 0.35rem; }
+  [data-home-measure] .hero-name { line-height: 1.15; margin-bottom: 0.1rem; }
+  [data-home-measure] .hero-title { line-height: 1.25; }
   html.instagram-viewer #btsVideoModal .bts-player-shell{
     width:min(92%,calc((var(--viewer-height,100dvh) - 120px) * 1.77778))!important;
+  }
+}
+@media (min-width: 821px) and (max-height: 940px) {
+  html.film-fixed body.op-unsaying main section#unsaying.film-page-hero.film-scene > .poster-item {
+    margin-top: 0 !important;
+    margin-bottom: 16px !important;
+  }
+  html.film-fixed body.op-unsaying main section#unsaying.film-page-hero.film-scene .poster-image {
+    max-height: calc(100vh - 312px) !important;
+    max-width: min(72vw, 430px) !important;
+    width: auto !important;
+  }
+  html.film-fixed body.op-unsaying main section#unsaying.film-page-hero.film-scene #screenerRequestTrigger {
+    margin-top: 12px !important;
   }
 }
 </style></head><body><svg aria-hidden="true" height="0" style="position:absolute;pointer-events:none" width="0" xmlns="http://www.w3.org/2000/svg"><defs><filter color-interpolation-filters="sRGB" id="credit-title-color"><feflood flood-color="#A4A199"></feflood><fecomposite in2="SourceAlpha" operator="in"></fecomposite></filter></defs></svg> <svg height="0" style="position:absolute; overflow:hidden" width="0" xmlns="http://www.w3.org/2000/svg">
@@ -4390,18 +4407,25 @@ html.film-fixed body main #cast-gallery .cast-photo{
    const viewport=window.visualViewport;
    if(viewport && Math.abs(viewport.scale-1)>.01)return;
    if(!viewport||Math.abs(viewport.scale-1)<=.01)root.style.setProperty('--viewer-height',(viewport?viewport.height:innerHeight)+'px');
+   const vh=(viewport?viewport.height:innerHeight);
    if(matchMedia('(max-width:820px), ((pointer:coarse) and (max-height:500px))').matches){
+     const isIG=root.classList.contains('instagram-viewer');
      const reference=document.querySelector('[data-home-measure]');
      const frame=reference.querySelector('.glass-frame').getBoundingClientRect();
      const topInScene=frame.top-reference.getBoundingClientRect().top;
      root.style.setProperty('--portrait-frame-top',topInScene+'px');
      root.style.setProperty('--portrait-frame-height',frame.height+'px');
-     document.getElementById('unsaying').style.setProperty('padding-top',topInScene+'px','important');
      const top=Math.max(48,Math.round(frame.top-nav.offsetHeight-14));
-     const posterW=poster.getBoundingClientRect().width;
-     if(posterW>0)nav.style.setProperty('width',posterW.toFixed(2)+'px','important');
      root.style.setProperty('--nav-top',top+'px');nav.style.top=top+'px';
      root.style.setProperty('--content-top',(top+nav.offsetHeight+16)+'px');
+     const posterRect=poster.getBoundingClientRect();
+     const posterW=posterRect.width;
+     const posterH=posterRect.height;
+     if(posterW>0)nav.style.setProperty('width',posterW.toFixed(2)+'px','important');
+     const bandTop=top+28;
+     const bandBot=vh-(isIG?84:64);
+     const targetTop=posterH>0?Math.max(top+nav.offsetHeight+14,Math.round(bandTop+Math.max(0,(bandBot-bandTop-posterH)/2))):topInScene;
+     document.getElementById('unsaying').style.setProperty('padding-top',targetTop+'px','important');
      return;
    }
    const reference=document.querySelector('[data-home-measure]');
@@ -4409,10 +4433,14 @@ html.film-fixed body main #cast-gallery .cast-photo{
    const topInScene=frame.top-reference.getBoundingClientRect().top;
    root.style.setProperty('--portrait-frame-top',topInScene+'px');
    root.style.setProperty('--portrait-frame-height',frame.height+'px');
-   document.getElementById('unsaying').style.setProperty('padding-top',topInScene+'px','important');
+   const posterRect=poster.getBoundingClientRect();
+   const posterW=posterRect.width;
+   const posterH=posterRect.height;
    const pad=window.innerWidth<901?14:24;
-   const top=Math.max(window.innerWidth<901?48:64,Math.round(frame.top-nav.offsetHeight-pad));
-   const posterW=poster.getBoundingClientRect().width;
+   const minNavTop=window.innerWidth<901?48:64;
+   const targetTop=posterH>0?Math.max(minNavTop+nav.offsetHeight+16,Math.round((vh-posterH)/2)):topInScene;
+   document.getElementById('unsaying').style.setProperty('padding-top',targetTop+'px','important');
+   const top=Math.max(minNavTop,Math.round(targetTop-nav.offsetHeight-pad));
    if(posterW>0)nav.style.setProperty('width',posterW.toFixed(2)+'px','important');
    nav.style.top=top+'px';
    root.style.setProperty('--nav-top',top+'px');
