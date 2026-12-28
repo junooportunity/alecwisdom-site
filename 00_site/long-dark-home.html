@@ -1475,7 +1475,7 @@
         layer.inert = true;
         document.documentElement.classList.remove("closing-pending");
         if (wasClosing) {
-          try { sessionStorage.setItem("aw_return_scene", "3"); sessionStorage.setItem("aw_skip_intro", "1"); } catch {}
+          try { sessionStorage.setItem("aw_return_scene", "2"); sessionStorage.setItem("aw_skip_intro", "1"); } catch {}
           location.href = "/#narrative";
           return;
         }
@@ -1520,7 +1520,7 @@
       window.hideFeatureClosing = () => { document.documentElement.classList.remove("closing-pending"); end(); };
     })();
   </script>
-  <script src="/optical-plate.js?v=11" defer></script>
+  <script src="/optical-plate.js?v=12" defer></script>
   <script src="/site.js" defer></script>
 </body>
 </html>

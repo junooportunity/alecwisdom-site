@@ -56,7 +56,8 @@
       .replace(/\/index\.html$/i, "/")
       .replace(/\.html$/i, "");
     if (p.length > 1 && p.endsWith("/")) p = p.slice(0, -1);
-    if (p === "/bio" || p === "/narrative" || p === "/fiction" || p === "/non-fiction") return "/";
+    if (p === "/bio") return "/contact";
+    if (p === "/narrative" || p === "/fiction" || p === "/non-fiction") return "/";
     if (p === "/on-monism") return "/henosis";
     if (p === "/an-unsaying-press") return "/an-unsaying/press";
     return p || "/";
@@ -179,6 +180,7 @@
     if (path === "/an-unsaying/press") return "press-hero";
     if (["/jewel-of-the-silent-plain", "/knox-city", "/groundwater", "/whispers-of-heavenly-death", "/used-auto", "/ousia", "/golden-arrow", "/poimandres", "/long-dark-home"].includes(path)) return "feature-hero";
     if (path === "/henosis") return "book-top";
+    if (path === "/contact") return "contactScene";
     if (path === "/archive") return "archive";
     return "bio-section";
   }
@@ -205,6 +207,12 @@
         ? [
             ...document.querySelectorAll(
               "main > section.feature-page:not(.epk-return-home)",
+            ),
+          ]
+      : path === "/contact"
+        ? [
+            ...document.querySelectorAll(
+              "#contactScene, #contactBioScene",
             ),
           ]
       : path === "/henosis"

@@ -3160,15 +3160,6 @@ html.mpm-intro-active body{position:fixed!important;inset:0!important;width:100%
                 <h1 class="hero-name fade-in">Alec Wisdom</h1>
                 <p class="hero-title fade-in">Writer & Director</p>
                 <a class="hero-contact-pill" href="/contact">Contact</a>
-                <div class="bio-content">
-                    <div class="section-label" id="bioToggle" style="margin: 0 auto 24px auto;">Bio</div>
-                    <div class="bio-extended fade-in">
-                        <p>I participate in storytelling as a listener. I was born and raised in Texas and the way I see and tell stories is seeded by its people and paradoxes. I am drawn to others giving shape to their lives through what they voice and what they leave&nbsp;unspoken.</p>
-                        <p>After surviving two near-death experiences while commuting to work on <em>Yellowstone: 1883</em>, I knew I needed to direct, which meant I needed to write. With two more close calls over the next two years, death stopped feeling distant and became intimate, natural and inseparable from waking life. The stories I wrote took root and grew their own limbs. They bear the marks of the state that raised me and hold a mirror to those who&nbsp;inhabit&nbsp;it.</p>
-                        <p>In 2026, I founded <a class="bio-inline-link" href="https://monosprosmonon.com" target="_blank" rel="noopener noreferrer">Monos Pros Monon</a>, developing a slate of long-form narratives alongside color grading and optical tools for filmmakers. My new film, <em>An Unsaying</em>, stars Gail Cronauer and Malcolm Stephenson and was produced under the SAG-AFTRA Short&nbsp;Project&nbsp;Agreement.</p>
-                        <p>My work explores the nature of relationality and being through human compulsion. I am guided by the&nbsp;intrinsic,&nbsp;the&nbsp;unseen&nbsp;and&nbsp;the&nbsp;ineffable.</p>
-                    </div>
-                </div>
             </div>
         </section>
 
@@ -3178,7 +3169,7 @@ html.mpm-intro-active body{position:fixed!important;inset:0!important;width:100%
             <a class="poster-item" href="/an-unsaying" aria-label="Explore An Unsaying">
                 <div class="glass-frame poster-glass-frame">
                     <div class="glass-inner">
-                        <img data-defer-src="01_images/Posters/an-unsaying-closeup-20261124.webp" alt="An Unsaying" class="poster-image" decoding="async">
+                        <img data-defer-src="01_images/Posters/an-unsaying-closeup-20261124.webp" alt="An Unsaying" width="1365" height="2048" class="poster-image" decoding="async">
                     </div>
                 </div>
             </a>
@@ -3904,11 +3895,8 @@ html.mpm-intro-active body{position:fixed!important;inset:0!important;width:100%
 </style>
 <script>
 (function(){
-  var bio = document.querySelector('.bio-content');
-  document.body.appendChild(bio); /* escape parent opacity */
   var scenes = [
     document.getElementById('bio-section'),
-    bio,
     document.getElementById('unsaying'),
     document.getElementById('narrative'),
     document.getElementById('corpus'),
@@ -3920,7 +3908,7 @@ html.mpm-intro-active body{position:fixed!important;inset:0!important;width:100%
   var REFRACTORY = 880;       /* min ms between scene changes  */
   var idx = 0, lastFire = 0;
   var bootPath = location.pathname.replace(/\/$/, '');
-  var bootMap = { '/bio': 1, '/fiction': 2, '/narrative': 2, '/non-fiction': scenes.indexOf(document.getElementById('corpus')), '/henosis': scenes.indexOf(document.getElementById('corpus')) };
+  var bootMap = { '/fiction': 1, '/narrative': 1, '/non-fiction': scenes.indexOf(document.getElementById('corpus')), '/henosis': scenes.indexOf(document.getElementById('corpus')) };
   var returnScene = null;
   var themeScene = null;
   try {
@@ -3935,9 +3923,9 @@ html.mpm-intro-active body{position:fixed!important;inset:0!important;width:100%
     : location.hash === '#corpus'
       ? scenes.indexOf(document.getElementById('corpus'))
       : location.hash === '#narrative'
-        ? 3
-        : ((bootPath === '/fiction' || bootPath === '/narrative') && returnScene === '3')
-          ? 3
+        ? 2
+        : ((bootPath === '/fiction' || bootPath === '/narrative') && (returnScene === '2' || returnScene === '3'))
+          ? 2
           : bootMap[bootPath];
   if (location.hash === '#narrative' || location.hash === '#corpus') {
     try { history.replaceState(null, '', location.hash === '#narrative' ? '/fiction' : '/non-fiction'); } catch(_){}
@@ -4029,10 +4017,11 @@ html.mpm-intro-active body{position:fixed!important;inset:0!important;width:100%
       im.src = im.dataset.deferSrc;
       im.removeAttribute('data-defer-src');
     });
-    if(scene.id === 'corpus' || scene.id === 'narrative' || scene.id === 'unsaying') loadModelViewer();
+    if(scene.id === 'corpus') loadModelViewer();
   }
   hydrateScene(scenes[idx]);
   if(idx > 0) hydrateScene(scenes[idx + 1]);
+  else setTimeout(function(){ hydrateScene(scenes[1]); }, 450);
   if(idx >= 2) loadModelViewer();
   var sceneHydrateObs = new MutationObserver(function(muts){
     muts.forEach(function(m){
@@ -4040,6 +4029,7 @@ html.mpm-intro-active body{position:fixed!important;inset:0!important;width:100%
         hydrateScene(m.target);
         var si = scenes.indexOf(m.target);
         if(si >= 1){ setTimeout(function(){ hydrateScene(scenes[si + 1]); }, 460); }
+        if(m.target.id === 'narrative'){ setTimeout(loadModelViewer, 750); }
       }
     });
   });
@@ -4051,7 +4041,7 @@ html.mpm-intro-active body{position:fixed!important;inset:0!important;width:100%
     n = Math.max(0, Math.min(scenes.length-1, n));
     if(n === idx) return;
     hydrateScene(scenes[n]);
-    setTimeout(function(){ hydrateScene(scenes[n + 1]); hydrateScene(scenes[n - 1]); if(n >= 2) loadModelViewer(); }, 420);
+    setTimeout(function(){ hydrateScene(scenes[n + 1]); hydrateScene(scenes[n - 1]); }, 420);
     sceneTransitionUntil=Date.now()+REFRACTORY;
     window.dispatchEvent(new CustomEvent('schematic-step',{detail:{direction:n>idx?1:-1,index:n,target:scenes[n],closing:scenes[n].id==='monos-logo-section'}}));
     lastFire = Date.now();
@@ -4329,7 +4319,7 @@ html.mpm-intro-active body{position:fixed!important;inset:0!important;width:100%
         }
         try {
           sessionStorage.setItem('aw_deck_idx', String(active));
-          sessionStorage.setItem('aw_return_scene', '3');
+          sessionStorage.setItem('aw_return_scene', '2');
           history.replaceState(null, '', '/fiction');
         } catch(_){}
       });
@@ -4344,11 +4334,11 @@ html.mpm-intro-active body{position:fixed!important;inset:0!important;width:100%
   });
   document.querySelectorAll('.nav a').forEach(function(a){
     a.addEventListener('click', function(e){
-      e.preventDefault();
       var href = a.getAttribute('href');
+      if(href === '/bio' || href === '/contact') return;
+      e.preventDefault();
       var t = 0;
-      if(href === '/bio') t = 1;
-      else if(href === '/fiction' || href === '/narrative') t = 2;
+      if(href === '/fiction' || href === '/narrative') t = 1;
       else if(href === '/non-fiction' || href === '/henosis') t = scenes.indexOf(document.getElementById('corpus'));
       go(t < 0 ? 0 : t);
     });
@@ -4738,7 +4728,7 @@ const frame=layer.querySelector('.sacred-framework'),hole=layer.querySelector('#
 if(footerLogo){new ResizeObserver(matchFooterLogo).observe(footerLogo);footerLogo.addEventListener('load',matchFooterLogo);}
 window.addEventListener('resize',matchFooterLogo);matchFooterLogo();
 let openingStarted=false,skipIntro=false;
-function end(){openingStarted=true;introLogo.removeEventListener('load',beginOpening);document.documentElement.classList.remove('mpm-boot');if(document.documentElement.classList.contains('closing-pending')){clearTimeout(timer);clearTimeout(artTimer);clearTimeout(contractTimer);clearTimeout(videoTimeout);layer.querySelector('.mobile-intro-video').pause();layer.classList.add('art-cleared','cleared','closing-settled');layer.inert=false;finalLink.tabIndex=0;document.documentElement.classList.add('closing-settled');document.documentElement.classList.remove('closing-pending');return;}clearTimeout(videoTimeout);const video=layer.querySelector('.mobile-intro-video');if(video)video.pause();clearTimeout(timer);clearTimeout(artTimer);clearTimeout(contractTimer);const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;if(!reduced&&!skipIntro){layer.classList.add('ms-fading');setTimeout(()=>layer.classList.remove('ms-fading'),740);}layer.classList.add('cleared');layer.inert=true;setTimeout(unlock,reduced?0:720);}
+function end(){openingStarted=true;introLogo.removeEventListener('load',beginOpening);document.documentElement.classList.remove('mpm-boot');if(document.documentElement.classList.contains('closing-pending')){clearTimeout(timer);clearTimeout(artTimer);clearTimeout(contractTimer);clearTimeout(videoTimeout);layer.querySelector('.mobile-intro-video').pause();layer.classList.add('art-cleared','cleared','closing-settled');layer.inert=false;finalLink.tabIndex=0;document.documentElement.classList.add('closing-settled');document.documentElement.classList.remove('closing-pending');return;}clearTimeout(videoTimeout);const video=layer.querySelector('.mobile-intro-video');if(video)video.pause();clearTimeout(timer);clearTimeout(artTimer);clearTimeout(contractTimer);const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;if(!reduced&&!skipIntro){layer.classList.add('ms-fading');setTimeout(()=>layer.classList.remove('ms-fading'),740);}layer.classList.add('cleared');layer.inert=true;if(reduced||skipIntro)unlock();else setTimeout(unlock,720);}
 function play(){matchFooterLogo();clearTimeout(timer);layer.inert=false;layer.classList.remove('cleared','run','art-cleared','contracting','art-finished');void layer.offsetWidth;clearTimeout(artTimer);clearTimeout(contractTimer);const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;if(!reduced&&!layer.classList.contains('video-mode')){contractTimer=setTimeout(()=>layer.classList.add('contracting'),1100);}if(!reduced)artTimer=setTimeout(()=>layer.classList.add('art-cleared'),2300);timer=setTimeout(end,reduced?450:(layer.classList.contains('closing-sequence')?2300:2950));layer.classList.add('run');}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!layer.classList.contains('cleared')){e.stopImmediatePropagation();end();}},true);function start(){
  document.documentElement.classList.remove('mpm-boot');
@@ -4781,7 +4771,7 @@ addEventListener('pagehide',()=>{if(cachedRevealMaskUrl){URL.revokeObjectURL(cac
 const revealReady=prepareRevealMask();
 function beginOpening(){if(openingStarted||skipIntro||layer.classList.contains('cleared'))return;openingStarted=true;revealReady.then(start);}
 const bootRoute=location.pathname.replace(/\/$/,'');
-if(bootRoute==='/bio'||bootRoute==='/fiction'||bootRoute==='/narrative'||bootRoute==='/non-fiction'||bootRoute==='/henosis')skipIntro=true;
+if(bootRoute==='/fiction'||bootRoute==='/narrative'||bootRoute==='/non-fiction'||bootRoute==='/henosis')skipIntro=true;
 try{if(sessionStorage.getItem('aw_skip_intro')){sessionStorage.removeItem('aw_skip_intro');skipIntro=true;}}catch(_){}
 if(skipIntro){end();if(window.__awRestoreMonosClosing){matchFooterLogo();layer.classList.add('closing-sequence','art-cleared','cleared','closing-settled');layer.inert=false;finalLink.tabIndex=0;document.documentElement.classList.add('closing-settled');}}else if(introLogo.complete&&introLogo.naturalWidth){beginOpening();}else{introLogo.addEventListener('load',beginOpening,{once:true});introLogo.addEventListener('error',end,{once:true});setTimeout(()=>{if(!introLogo.complete)end();},1400);}
 })();
@@ -5893,16 +5883,14 @@ nav.nav a, #viewerNav a {
 
   const SCENE_META = [
     { num: 1, left: 'vesica',       right: 'spiral' },
-    { num: 2, left: 'tetractys',    right: 'pentagon' },
-    { num: 3, left: 'squaring',     right: 'metatron' },
-    { num: 4, left: 'deckPair',     right: 'deckPair' },
-    { num: 5, left: 'flowerOfLife', right: 'divineRuler' },
-    { num: 6, left: null,           right: null }
+    { num: 2, left: 'squaring',     right: 'metatron' },
+    { num: 3, left: 'deckPair',     right: 'deckPair' },
+    { num: 4, left: 'flowerOfLife', right: 'divineRuler' },
+    { num: 5, left: null,           right: null }
   ];
 
   const sceneEls = [
     document.getElementById('bio-section'),
-    document.querySelector('.bio-content'),
     document.getElementById('unsaying'),
     document.getElementById('narrative'),
     document.getElementById('corpus'),
@@ -5927,7 +5915,7 @@ nav.nav a, #viewerNav a {
       playTransientFlanks('', '');
       return;
     }
-    if (idx === 3) {
+    if (idx === 2) {
       const pair = DECK_PAIRS[activeDeckIdx % DECK_PAIRS.length];
       const R = SVG_STUDIES[pair.right];
       const leftHtml = pair.left.svg + `<div class="flank-caption">${pair.left.name}</div>`;
@@ -5962,8 +5950,8 @@ nav.nav a, #viewerNav a {
 
   function applyScene(idx, playFlanks = true) {
     activeSceneIdx = idx;
-    if (idx === 3) activeDeckIdx = detectDeckIdx();
-    const isClosing = idx === 5;
+    if (idx === 2) activeDeckIdx = detectDeckIdx();
+    const isClosing = idx === 4;
     plate.classList.toggle('plate-muted', isClosing);
     tcBar.classList.toggle('muted', isClosing);
     renderPerimeter();
@@ -6041,9 +6029,9 @@ nav.nav a, #viewerNav a {
       const nextIdx = detectDeckIdx();
       if (nextIdx !== activeDeckIdx) {
         activeDeckIdx = nextIdx;
-        if (activeSceneIdx === 3) {
+        if (activeSceneIdx === 2) {
           updateTelemetryLabel();
-          triggerSceneFlanks(3);
+          triggerSceneFlanks(2);
         }
       }
     }).observe(deckCountEl, { childList: true, characterData: true, subtree: true });
@@ -6298,7 +6286,7 @@ html[data-theme="light"] #opVernier { color: #141311; }
     }).observe(introEl, { attributes: true, attributeFilter: ['class'] });
   }
 
-  /* ---- 2. Calibrated optical-plate vernier rails (01–05) ---- */
+  /* ---- 2. Calibrated optical-plate vernier rails (01–04) ---- */
   const vernier = document.createElement('div');
   vernier.id = 'opVernier';
   vernier.setAttribute('aria-hidden', 'true');
@@ -6314,7 +6302,7 @@ html[data-theme="light"] #opVernier { color: #141311; }
   document.body.appendChild(vernier);
 
   (() => {
-    const total = 16;
+    const total = 12;
     let lp = '', rp = '';
     for (let i = 0; i <= total; i++) {
       const y = ((i / total) * 340).toFixed(1);
@@ -6328,18 +6316,17 @@ html[data-theme="light"] #opVernier { color: #141311; }
     document.getElementById('opTicksRight').innerHTML = rp;
   })();
 
-  const SCENE_ORDER = ['bio-section', 'bio-content', 'unsaying', 'narrative', 'corpus'];
+  const SCENE_ORDER = ['bio-section', 'unsaying', 'narrative', 'corpus'];
   let activeSceneIdx = 0;
   let deckOffset = 0;
   function indexForNode(el) {
     if (!el) return null;
     if (el.id === 'monos-logo-section' || el.id === 'archive') return -1;
-    if (el.classList.contains('bio-content')) return 1;
     const i = SCENE_ORDER.indexOf(el.id);
     return i >= 0 ? i : null;
   }
   function currentSceneIndex() {
-    const active = document.querySelector('section.scene-on, .bio-content.scene-on');
+    const active = document.querySelector('section.scene-on');
     return active ? indexForNode(active) : null;
   }
   function updateVernier(pulse, forcedIdx) {
@@ -6356,8 +6343,8 @@ html[data-theme="light"] #opVernier { color: #141311; }
     activeSceneIdx = idx;
     const rail = vernier.querySelector('.v-rail.left');
     const railH = rail ? rail.getBoundingClientRect().height : 340;
-    const baseY = (idx / 4) * railH;
-    const clampedY = Math.max(0, Math.min(railH, baseY + (idx === 3 ? deckOffset : 0)));
+    const baseY = (idx / 3) * railH;
+    const clampedY = Math.max(0, Math.min(railH, baseY + (idx === 2 ? deckOffset : 0)));
     document.getElementById('opCursorLeft').style.setProperty('--v-y', `${clampedY.toFixed(1)}px`);
     document.getElementById('opCursorRight').style.setProperty('--v-y', `${clampedY.toFixed(1)}px`);
     document.getElementById('opVernierNum').textContent = String(idx + 1).padStart(2, '0');
@@ -6378,7 +6365,6 @@ html[data-theme="light"] #opVernier { color: #141311; }
   });
   const watchEls = [
     document.getElementById('bio-section'),
-    document.querySelector('.bio-content'),
     document.getElementById('unsaying'),
     document.getElementById('narrative'),
     document.getElementById('corpus'),

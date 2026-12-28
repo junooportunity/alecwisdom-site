@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Contact</title>
-  <meta name="description" content="Contact Alec Wisdom. Available for representation inquiries.">
+  <meta name="description" content="Contact and biography for Alec Wisdom. Available for representation inquiries.">
   <link rel="canonical" href="https://alecwisdom.com/contact">
   <link rel="icon" type="image/x-icon" href="/01_images/icons/icon.ico?v=3">
   <link rel="icon" type="image/png" sizes="32x32" href="/01_images/icons/icon-32x32.png?v=3">
@@ -54,9 +54,14 @@
       overscroll-behavior-x: auto;
     }
     a { color: inherit; text-decoration: none; }
-    a:focus-visible {
-      outline: 1px solid rgba(255, 255, 255, 0.7);
-      outline-offset: 6px;
+    a:focus-visible,
+    button:focus-visible {
+      outline: 1px solid rgba(255, 255, 255, 0.65);
+      outline-offset: 5px;
+    }
+    html[data-theme="light"] a:focus-visible,
+    html[data-theme="light"] button:focus-visible {
+      outline-color: rgba(20, 18, 14, 0.55);
     }
 
     /* Top liquid-glass nav pill matching index.html pixel-for-pixel */
@@ -77,8 +82,15 @@
       isolation: isolate;
       box-shadow: none;
       visibility: hidden;
+      transition: transform 0.35s ease, opacity 0.35s ease, visibility 0.35s ease;
     }
     .nav.placed { visibility: visible; }
+    .nav.hidden {
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+      transform: translateX(-50%) translateY(-180%) !important;
+    }
     .nav::before {
       content: "";
       position: absolute;
@@ -121,8 +133,9 @@
     }
     .nav a:hover { color: #ffffff; }
 
-    /* Centered scene matching homepage #bio-section pixel-for-pixel */
-    .contact-scene {
+    /* Shared Scene Ghost Transitions (matching homepage cadence) */
+    .contact-scene,
+    .bio-content {
       position: fixed;
       inset: 0;
       height: var(--viewer-height, 100dvh);
@@ -132,12 +145,27 @@
       justify-content: center;
       padding: 0 32px;
       text-align: center;
-      animation: fadeIn 0.55s ease-out both;
+      z-index: 2;
+      opacity: 0;
+      filter: blur(6px);
+      pointer-events: none;
+      visibility: hidden;
+      will-change: opacity, filter;
+      transition:
+        opacity 0.32s cubic-bezier(0.4, 0, 1, 1),
+        filter 0.32s cubic-bezier(0.4, 0, 1, 1);
     }
-    @keyframes fadeIn {
-      from { opacity: 0; }
-      to { opacity: 1; }
+    .contact-scene.scene-on,
+    .bio-content.scene-on {
+      opacity: 1;
+      filter: blur(0);
+      pointer-events: auto;
+      visibility: visible;
+      transition:
+        opacity 0.42s cubic-bezier(0, 0, 0.2, 1),
+        filter 0.42s cubic-bezier(0, 0, 0.2, 1);
     }
+
     .section-inner {
       display: flex;
       flex-direction: column;
@@ -145,7 +173,7 @@
       width: 100%;
     }
 
-    /* Exact homepage portrait frame geometry (452x653 desktop, 302x434 @ 390px mobile) */
+    /* Portrait frame */
     .portrait-container {
       position: relative;
       margin: 0 0 8px 0;
@@ -194,14 +222,13 @@
       background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 45%);
     }
 
-    /* Fixed desktop slot matches homepage (ALEC WISDOM + WRITER & DIRECTOR) height */
+    /* Contact copy + Bio pill underneath */
     .contact-copy {
       position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
       width: min(72vw, 430px);
-      height: 70px;
       padding-top: 4px;
       overflow: visible;
     }
@@ -268,7 +295,7 @@
     .contact-copy-btn.copied .icon-check { display: block; }
     .contact-copy-tip {
       position: absolute;
-      top: calc(100% + 12px);
+      top: calc(100% + 8px);
       left: 50%;
       transform: translateX(-50%);
       font-family: Georgia, "Times New Roman", serif;
@@ -288,6 +315,7 @@
     html[data-theme="light"] .contact-copy-btn.copied { color: #141311; }
     html[data-theme="light"] .contact-copy-btn:focus-visible { outline-color: rgba(20, 18, 14, 0.45); }
     html[data-theme="light"] .contact-copy-tip { color: #5c5952; }
+
     .contact-lead,
     .contact-location {
       font-family: Georgia, "Times New Roman", serif;
@@ -302,6 +330,177 @@
     }
     .contact-lead { margin-top: 9px; }
     .contact-location { margin-top: 5px; }
+
+    /* Matching liquid-glass pill (inherits theme.js light + dark treatment via .hero-contact-pill) */
+    .hero-contact-pill {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 0.6rem;
+      font-weight: 400;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      color: rgba(255, 255, 255, 0.82);
+      text-decoration: none;
+      position: relative;
+      width: fit-content;
+      margin: 14px auto 0 auto;
+      padding: 5px 18px;
+      display: inline-block;
+      border-radius: 50px;
+      isolation: isolate;
+      white-space: nowrap;
+      cursor: pointer;
+      box-shadow: 0px 4px var(--lg-outer-shadow-blur) rgba(0, 0, 0, 0.2);
+      transition: transform 0.25s ease, color 0.25s ease;
+    }
+    .hero-contact-pill::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      border-radius: 50px;
+      box-shadow: inset 0 0 var(--lg-shadow-blur) var(--lg-shadow-spread) var(--lg-shadow-color);
+      background-color: rgba(var(--lg-tint-color), var(--lg-tint-opacity));
+      border: var(--lg-border-width) solid var(--lg-border-color);
+      pointer-events: none;
+      transition: background-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .hero-contact-pill::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: 50px;
+      backdrop-filter: blur(var(--lg-frost-blur));
+      -webkit-backdrop-filter: blur(var(--lg-frost-blur));
+      pointer-events: none;
+    }
+    .hero-contact-pill:hover {
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+    .hero-contact-pill:hover::before {
+      background-color: rgba(var(--lg-tint-color), calc(var(--lg-tint-opacity) + 0.05));
+      box-shadow: inset 0 0 calc(var(--lg-shadow-blur) + 2px) var(--lg-shadow-spread) var(--lg-shadow-color);
+    }
+    .hero-contact-pill span {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Scene 2 Top BIO Pill (matches homepage .section-label pinned to nav slot) */
+    .section-label {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 0.65rem;
+      font-weight: 400;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      color: rgba(255, 255, 255, 0.9);
+      text-align: center;
+      padding: 5px 16px;
+      display: inline-block;
+      position: fixed;
+      top: calc(var(--nav-top, 64px) + 6px);
+      left: 50%;
+      transform: translateX(-50%);
+      border-radius: 50px;
+      isolation: isolate;
+      z-index: 9999;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      box-shadow: 0px 4px var(--lg-outer-shadow-blur) rgba(0, 0, 0, 0.2);
+      transition: opacity 0.35s ease, transform 0.25s ease, color 0.25s ease;
+    }
+    .section-label::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      border-radius: 50px;
+      box-shadow: inset 0 0 var(--lg-shadow-blur) var(--lg-shadow-spread) var(--lg-shadow-color);
+      background-color: rgba(var(--lg-tint-color), var(--lg-tint-opacity));
+      border: var(--lg-border-width) solid var(--lg-border-color);
+      pointer-events: none;
+    }
+    .section-label::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: 50px;
+      backdrop-filter: blur(var(--lg-frost-blur));
+      -webkit-backdrop-filter: blur(var(--lg-frost-blur));
+      pointer-events: none;
+    }
+    .section-label:hover {
+      color: #ffffff;
+      transform: translateX(-50%) translateY(-1px);
+    }
+    #contactBioTopPill[hidden] { display: none !important; }
+
+    /* Canonical Bio Typography (exact match to approved homepage bio) */
+    .bio-extended {
+      color: #cccccc;
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 400;
+      font-style: normal;
+      text-transform: uppercase;
+      text-align: justify;
+      text-align-last: left;
+    }
+    .bio-extended a.bio-inline-link {
+      color: inherit;
+      text-decoration: underline;
+      text-decoration-thickness: 0.5px;
+      text-underline-offset: 3px;
+      text-decoration-color: rgba(255, 255, 255, 0.35);
+      transition: color 0.2s ease, text-decoration-color 0.2s ease;
+    }
+    .bio-extended a.bio-inline-link:hover {
+      color: #ffffff;
+      text-decoration-color: rgba(255, 255, 255, 0.85);
+    }
+    html[data-theme="light"] .bio-extended a.bio-inline-link {
+      color: inherit !important;
+      text-decoration-color: rgba(20, 18, 14, 0.36);
+    }
+    html[data-theme="light"] .bio-extended a.bio-inline-link:hover {
+      color: #000000 !important;
+      text-decoration-color: rgba(20, 18, 14, 0.85);
+    }
+
+    .bio-return-pill {
+      margin-top: 28px;
+    }
+
+    @media (min-width: 821px) {
+      .bio-content {
+        padding-top: calc(var(--nav-top, 64px) + 46px) !important;
+        padding-bottom: 132px !important;
+        justify-content: center !important;
+      }
+      .bio-content .bio-extended {
+        max-width: min(54em, calc(100vw - 140px)) !important;
+        letter-spacing: 0.085em !important;
+        font-size: clamp(0.75rem, 1.54vh, 0.87rem) !important;
+        line-height: 1.82 !important;
+        margin: 0 auto !important;
+      }
+      .bio-content .bio-extended p {
+        margin: 0 0 1.25em !important;
+        text-indent: 0 !important;
+        text-wrap: pretty !important;
+      }
+      .bio-content .bio-extended p:last-child {
+        margin-bottom: 0 !important;
+      }
+    }
 
     /* Desktop-only footer matching #monos-logo-section .footer on / pixel-for-pixel */
     .contact-footer {
@@ -320,7 +519,6 @@
       padding: 1.5rem 2rem 2rem 2rem;
       border-top: 1px solid rgba(255, 255, 255, 0.1);
       text-align: center;
-      animation: fadeIn 0.55s ease-out both;
     }
     .contact-footer .footer-icons {
       display: flex;
@@ -378,13 +576,8 @@
       fill: #888888;
       transition: fill 0.3s ease;
     }
-    .contact-footer .footer-icon:hover svg {
-      fill: #aaaaaa;
-    }
-    .contact-footer .footer-icon svg.imdb-mark {
-      width: 30px;
-      height: 20px;
-    }
+    .contact-footer .footer-icon:hover svg { fill: #aaaaaa; }
+    .contact-footer .footer-icon svg.imdb-mark { width: 30px; height: 20px; }
     .contact-footer .footer-copyright {
       font-family: Georgia, "Times New Roman", serif;
       font-size: 0.65rem;
@@ -408,21 +601,12 @@
       box-shadow: none;
     }
     html[data-theme="light"] .contact-footer .footer-icon::before,
-    html[data-theme="light"] .contact-footer .footer-icon::after {
-      display: none;
-    }
-    html[data-theme="light"] .contact-footer .footer-icon svg {
-      fill: #141311;
-      opacity: 0.86;
-    }
-    html[data-theme="light"] .contact-footer .footer-icon:hover svg {
-      fill: #000000;
-      opacity: 1;
-    }
-    html[data-theme="light"] .contact-footer .footer-copyright {
-      color: #5c5952;
-    }
+    html[data-theme="light"] .contact-footer .footer-icon::after { display: none; }
+    html[data-theme="light"] .contact-footer .footer-icon svg { fill: #141311; opacity: 0.86; }
+    html[data-theme="light"] .contact-footer .footer-icon:hover svg { fill: #000000; opacity: 1; }
+    html[data-theme="light"] .contact-footer .footer-copyright { color: #5c5952; }
 
+    /* Desktop vertical spacing: leave clean room for the BIO pill above the fixed footer */
     @media (min-width: 821px) and (min-height: 621px) {
       html body.op-contact main.contact-scene,
       main.contact-scene {
@@ -431,12 +615,9 @@
       }
       html body.op-contact main.contact-scene .portrait-container img,
       main.contact-scene .portrait-container img {
-        max-height: calc(100vh - 404px) !important;
+        max-height: calc(100vh - 448px) !important;
         max-width: min(72vw, 430px) !important;
         width: auto !important;
-      }
-      .contact-copy-tip {
-        top: calc(100% + 7px);
       }
     }
 
@@ -470,7 +651,7 @@
         padding: 0.5rem 1rem;
       }
       .portrait-container {
-        padding-top: 30px;
+        padding-top: 22px;
         margin-bottom: 0.35rem;
       }
       .glass-frame {
@@ -479,10 +660,11 @@
       }
       .portrait-container img {
         width: 100%;
+        max-height: calc(var(--viewer-height, 100dvh) - 318px);
+        object-fit: cover;
       }
       .contact-copy {
         width: min(354px, calc(100vw - 88px));
-        height: 52px;
         padding-top: 3px;
       }
       .contact-email {
@@ -494,10 +676,7 @@
         width: 22px;
         height: 22px;
       }
-      .contact-copy-btn svg {
-        width: 12px;
-        height: 12px;
-      }
+      .contact-copy-btn svg { width: 12px; height: 12px; }
       .contact-lead,
       .contact-location {
         font-size: clamp(9.5px, 1.25vh, 10.8px);
@@ -510,6 +689,47 @@
       }
       .contact-lead { margin-top: 7px; }
       .contact-location { margin-top: 4px; }
+      .hero-contact-pill {
+        margin-top: 13px;
+        padding: 4px 18px;
+      }
+      .section-label {
+        height: 21px;
+        line-height: 1.5;
+        padding: 2px 14px;
+      }
+
+      /* Mobile Bio Scene (exact match to approved mobile bio) */
+      .bio-content {
+        justify-content: center !important;
+        padding-top: calc(var(--nav-top, 96px) + 34px) !important;
+        padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px)) !important;
+        padding-left: 24px !important;
+        padding-right: 24px !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+      }
+      .bio-content .bio-extended {
+        width: 100%;
+        max-width: 34rem !important;
+        letter-spacing: 0.024em !important;
+        font-size: clamp(10.4px, 2.75vw, 12.0px) !important;
+        line-height: 1.78 !important;
+        margin: 0 auto !important;
+      }
+      .bio-content .bio-extended p {
+        margin: 0 0 1.25em !important;
+        text-indent: 0 !important;
+        text-align: justify !important;
+        text-align-last: left !important;
+        text-wrap: wrap !important;
+      }
+      .bio-content .bio-extended p:last-child {
+        margin-bottom: 0 !important;
+      }
+      .bio-return-pill {
+        margin-top: 22px;
+      }
     }
     @media (max-width: 600px) {
       .nav a { font-size: 12px; }
@@ -517,7 +737,7 @@
     @media (max-height: 560px) {
       .portrait-container img {
         width: auto;
-        height: calc(100vh - 240px);
+        height: calc(100vh - 260px);
       }
     }
   </style>
@@ -534,12 +754,14 @@
   </svg>
 
   <nav class="nav" id="viewerNav" aria-label="Main navigation">
-    <a href="/bio">Bio</a>
+    <a href="/bio" id="navBioLink">Bio</a>
     <a href="/fiction">Fiction</a>
     <a href="/non-fiction">Non-Fiction</a>
   </nav>
 
-  <main class="contact-scene">
+  <button type="button" class="section-label" id="contactBioTopPill" hidden aria-label="Bio: return to contact">Bio</button>
+
+  <main class="contact-scene scene-on" id="contactScene">
     <div class="section-inner">
       <div class="portrait-container">
         <div class="glass-frame" id="contactFrame">
@@ -564,10 +786,21 @@
         </div>
         <p class="contact-lead">Available for representation inquiries</p>
         <p class="contact-location">Fort Worth, Texas</p>
+        <button type="button" class="hero-contact-pill" id="contactBioPill" aria-expanded="false" aria-controls="contactBioScene"><span>Bio</span></button>
         <span class="contact-copy-tip" id="copyEmailTip" role="status" aria-live="polite">Copied</span>
       </div>
     </div>
   </main>
+
+  <section class="bio-content" id="contactBioScene" aria-label="Biography" aria-hidden="true">
+    <div class="bio-extended">
+      <p>I participate in storytelling as a listener. I was born and raised in Texas and the way I see and tell stories is seeded by its people and paradoxes. I am drawn to others giving shape to their lives through what they voice and what they leave&nbsp;unspoken.</p>
+      <p>After surviving two near-death experiences while commuting to work on <em>Yellowstone: 1883</em>, I knew I needed to direct, which meant I needed to write. With two more close calls over the next two years, death stopped feeling distant and became intimate, natural and inseparable from waking life. The stories I wrote took root and grew their own limbs. They bear the marks of the state that raised me and hold a mirror to those who&nbsp;inhabit&nbsp;it.</p>
+      <p>In 2026, I founded <a class="bio-inline-link" href="https://monosprosmonon.com" target="_blank" rel="noopener noreferrer">Monos Pros Monon</a>, developing a slate of long-form narratives alongside color grading and optical tools for filmmakers. My new film, <em>An Unsaying</em>, stars Gail Cronauer and Malcolm Stephenson and was produced under the SAG-AFTRA Short&nbsp;Project&nbsp;Agreement.</p>
+      <p>My work explores the nature of relationality and being through human compulsion. I am guided by the&nbsp;intrinsic,&nbsp;the&nbsp;unseen&nbsp;and&nbsp;the&nbsp;ineffable.</p>
+    </div>
+    <button type="button" class="hero-contact-pill bio-return-pill" id="bioReturnPill"><span>Contact</span></button>
+  </section>
 
   <footer class="contact-footer" aria-label="Footer">
     <div class="footer-icons">
@@ -594,9 +827,22 @@
     (function () {
       var nav = document.getElementById("viewerNav");
       var frame = document.getElementById("contactFrame");
+      var contactScene = document.getElementById("contactScene");
+      var bioScene = document.getElementById("contactBioScene");
+      var bioPill = document.getElementById("contactBioPill");
+      var bioTopPill = document.getElementById("contactBioTopPill");
+      var bioReturnPill = document.getElementById("bioReturnPill");
+      var navBioLink = document.getElementById("navBioLink");
+
+      var activeIdx = 0; // 0 = contact, 1 = bio
+      var transitionUntil = 0;
+      var OUT = 340;
+      var REFRACTORY = 720;
+
       function placeNav() {
         if (!nav || !frame) return;
         var rect = frame.getBoundingClientRect();
+        if (rect.height <= 0) return;
         var pad = window.innerWidth < 901 ? 14 : 24;
         var minTop = window.innerWidth < 901 ? 48 : 64;
         var top = Math.max(minTop, Math.round(rect.top - nav.offsetHeight - pad));
@@ -617,6 +863,99 @@
       var img = frame && frame.querySelector("img");
       if (img && !img.complete) img.addEventListener("load", sizeViewport);
 
+      function syncRoute(nextIdx) {
+        document.title = nextIdx === 1 ? "Bio" : "Contact";
+        try {
+          var targetPath = nextIdx === 1 ? "/bio" : "/contact";
+          if (location.pathname.replace(/\/$/, "") !== targetPath || location.hash) {
+            history.replaceState(null, "", targetPath);
+          }
+        } catch (_) {}
+      }
+
+      function go(nextIdx, instant) {
+        if (nextIdx === activeIdx) return;
+        if (!instant && Date.now() < transitionUntil) return;
+        transitionUntil = Date.now() + REFRACTORY;
+        var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var outEl = activeIdx === 0 ? contactScene : bioScene;
+        var inEl = nextIdx === 0 ? contactScene : bioScene;
+        var dir = nextIdx > activeIdx ? 1 : -1;
+        activeIdx = nextIdx;
+
+        if (bioPill) bioPill.setAttribute("aria-expanded", nextIdx === 1 ? "true" : "false");
+        if (bioScene) bioScene.setAttribute("aria-hidden", nextIdx === 1 ? "false" : "true");
+        if (contactScene) contactScene.setAttribute("aria-hidden", nextIdx === 0 ? "false" : "true");
+        if (nav) nav.classList.toggle("hidden", nextIdx === 1);
+        if (bioTopPill) bioTopPill.hidden = nextIdx !== 1;
+        syncRoute(nextIdx);
+
+        window.dispatchEvent(new CustomEvent("schematic-step", { detail: { index: nextIdx, direction: dir, target: inEl } }));
+
+        if (instant || reduced) {
+          outEl.classList.remove("scene-on");
+          inEl.classList.add("scene-on");
+          if (nextIdx === 1) bioScene.scrollTop = 0;
+          return;
+        }
+        outEl.animate([{ translate: "0 0" }, { translate: "0 " + (-dir * 8) + "px" }], { duration: 300, easing: "ease-in" });
+        outEl.style.visibility = "visible";
+        outEl.classList.remove("scene-on");
+        setTimeout(function () {
+          if (!outEl.classList.contains("scene-on")) outEl.style.visibility = "";
+        }, 340);
+        setTimeout(function () {
+          if (activeIdx !== nextIdx) return;
+          if (nextIdx === 1) bioScene.scrollTop = 0;
+          inEl.classList.add("scene-on");
+          inEl.animate([{ translate: "0 " + (dir * 8) + "px" }, { translate: "0 0" }], { duration: 480, easing: "cubic-bezier(.2,.7,.2,1)" });
+        }, OUT);
+      }
+
+      // Synchronous boot on /bio or #bio / ?bio with zero flash of Scene 1
+      var bootPath = location.pathname.replace(/\/$/, "");
+      if (bootPath === "/bio" || location.hash === "#bio" || new URLSearchParams(location.search).has("bio")) {
+        go(1, true);
+      }
+
+      if (bioPill) bioPill.addEventListener("click", function () { go(1); });
+      if (bioTopPill) bioTopPill.addEventListener("click", function () { go(0); });
+      if (bioReturnPill) bioReturnPill.addEventListener("click", function () { go(0); });
+      if (navBioLink) {
+        navBioLink.addEventListener("click", function (e) {
+          e.preventDefault();
+          go(1);
+        });
+      }
+
+      // Keyboard navigation
+      window.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && activeIdx === 1) { go(0); return; }
+        if (e.key === "ArrowDown" || e.key === "PageDown") { e.preventDefault(); go(1); }
+        else if (e.key === "ArrowUp" || e.key === "PageUp") { e.preventDefault(); go(0); }
+      });
+
+      // Subtle wheel / touch gesture matching homepage scene engine
+      var wheelAcc = 0, wheelTimer = 0;
+      window.addEventListener("wheel", function (e) {
+        var d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+        if (!d) return;
+        clearTimeout(wheelTimer);
+        wheelTimer = setTimeout(function () { wheelAcc = 0; }, 180);
+        wheelAcc += d;
+        if (activeIdx === 0 && wheelAcc >= 55) { wheelAcc = 0; go(1); }
+        else if (activeIdx === 1 && wheelAcc <= -55 && bioScene.scrollTop <= 2) { wheelAcc = 0; go(0); }
+      }, { passive: true });
+
+      var ty = 0;
+      window.addEventListener("touchstart", function (e) { ty = e.touches[0].clientY; }, { passive: true });
+      window.addEventListener("touchend", function (e) {
+        var dy = ty - e.changedTouches[0].clientY;
+        if (activeIdx === 0 && dy > 48) go(1);
+        else if (activeIdx === 1 && dy < -48 && bioScene.scrollTop <= 2) go(0);
+      }, { passive: true });
+
+      // Copy email interaction
       var copyBtn = document.getElementById("copyEmailBtn");
       var copyTip = document.getElementById("copyEmailTip");
       var footerMailBtn = document.getElementById("footerMailBtn");
@@ -655,13 +994,11 @@
         });
       }
       if (footerMailBtn && copyBtn) {
-        footerMailBtn.addEventListener("click", function () {
-          copyBtn.click();
-        });
+        footerMailBtn.addEventListener("click", function () { copyBtn.click(); });
       }
     })();
   </script>
-  <script src="/optical-plate.js?v=11" defer></script>
+  <script src="/optical-plate.js?v=12" defer></script>
   <script src="/site.js" defer></script>
 </body>
 </html>

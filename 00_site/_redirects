@@ -4,7 +4,7 @@
 /monos-pros-monon / 301
 /Images/* /01_images/:splat 301
 /archive / 200
-/bio / 200
+/bio /contact 200
 /narrative / 200
 /fiction / 200
 /non-fiction / 200

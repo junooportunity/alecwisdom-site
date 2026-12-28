@@ -11,7 +11,7 @@
   const pad2 = (n) => String(n).padStart(2, '0');
   const pathNorm = (location.pathname || '/').replace(/\/index\.html$/i, '/').replace(/\.html$/i, '').replace(/\/$/, '') || '/';
   const isHenosis = pathNorm === '/henosis';
-  const isContact = pathNorm === '/contact';
+  const isContact = pathNorm === '/contact' || pathNorm === '/bio';
   const isPress = pathNorm === '/an-unsaying/press' || pathNorm === '/an-unsaying-press';
   const isUnsaying = pathNorm === '/an-unsaying';
 
@@ -505,6 +505,8 @@
     if (film.length) return film;
     const feat = Array.from(document.querySelectorAll('main > section.feature-page'));
     if (feat.length) return feat;
+    const contact = Array.from(document.querySelectorAll('#contactScene, #contactBioScene'));
+    if (contact.length) return contact;
     return [];
   })();
   const vernierScenes = sceneEls.filter((el) => !el.classList.contains('epk-return-home') && !el.classList.contains('film-return-home') && el.id !== 'monos-logo-section');
