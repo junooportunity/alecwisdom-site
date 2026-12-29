@@ -55,7 +55,6 @@ https://alecwisdom-site.pages.dev/*
 
 /henosis
   Cache-Control: no-cache
-  X-Robots-Tag: noindex, nofollow
 
 /henosis.html
   Cache-Control: no-cache
@@ -63,7 +62,6 @@ https://alecwisdom-site.pages.dev/*
 
 /an-unsaying
   Cache-Control: no-cache
-  X-Robots-Tag: noindex, nofollow
 
 /an-unsaying.html
   Cache-Control: no-cache
@@ -71,7 +69,6 @@ https://alecwisdom-site.pages.dev/*
 
 /an-unsaying/press
   Cache-Control: no-cache
-  X-Robots-Tag: noindex, nofollow
 
 /an-unsaying-press
   Cache-Control: no-cache
@@ -83,7 +80,6 @@ https://alecwisdom-site.pages.dev/*
 
 /jewel-of-the-silent-plain
   Cache-Control: no-cache
-  X-Robots-Tag: noindex, nofollow
 
 /jewel-of-the-silent-plain.html
   Cache-Control: no-cache
@@ -91,7 +87,6 @@ https://alecwisdom-site.pages.dev/*
 
 /knox-city
   Cache-Control: no-cache
-  X-Robots-Tag: noindex, nofollow
 
 /knox-city.html
   Cache-Control: no-cache
@@ -102,10 +97,10 @@ https://alecwisdom-site.pages.dev/*
 
 /contact.html
   Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
 
 /groundwater
   Cache-Control: no-cache
-  X-Robots-Tag: noindex, nofollow
 
 /groundwater.html
   Cache-Control: no-cache
@@ -113,7 +108,6 @@ https://alecwisdom-site.pages.dev/*
 
 /long-dark-home
   Cache-Control: no-cache
-  X-Robots-Tag: noindex, nofollow
 
 /long-dark-home.html
   Cache-Control: no-cache
@@ -121,7 +115,6 @@ https://alecwisdom-site.pages.dev/*
 
 /poimandres
   Cache-Control: no-cache
-  X-Robots-Tag: noindex, nofollow
 
 /poimandres.html
   Cache-Control: no-cache
@@ -129,7 +122,6 @@ https://alecwisdom-site.pages.dev/*
 
 /golden-arrow
   Cache-Control: no-cache
-  X-Robots-Tag: noindex, nofollow
 
 /golden-arrow.html
   Cache-Control: no-cache
@@ -137,7 +129,6 @@ https://alecwisdom-site.pages.dev/*
 
 /ousia
   Cache-Control: no-cache
-  X-Robots-Tag: noindex, nofollow
 
 /ousia.html
   Cache-Control: no-cache

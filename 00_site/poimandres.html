@@ -135,8 +135,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Poimandres</title>
   <meta name="description" content="Poimandres, a feature screenplay written by Alec Wisdom. As mobs tear down the last great sanctuary of Alexandria in 391 AD, an aging Hermetic priest seals his impatient young initiate underground for seven days of fasting, silence, and altered-state ritual, fighting to pass on the terrifying vision of Poimandres before the doors give way and the texts must be buried in the desert.">
-  <meta name="robots" content="noindex, nofollow">
-  <link rel="canonical" href="https://alecwisdom.com/poimandres">
+<link rel="canonical" href="https://alecwisdom.com/poimandres">
   <link rel="icon" type="image/x-icon" href="/01_images/icons/icon.ico?v=3">
   <link rel="icon" type="image/png" sizes="32x32" href="/01_images/icons/icon-32x32.png?v=3">
   <link rel="icon" type="image/png" sizes="16x16" href="/01_images/icons/icon-16x16.png?v=3">
@@ -1165,8 +1164,9 @@
       let idx = 0;
       let lastFire = 0;
       let sceneTransitionUntil = 0;
+      let sceneShownAt = 0;
       const OUT = 420;
-      const REFRACTORY = 880;
+      const REFRACTORY = 680;
       const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
       const isZoomed = () =>
         window.visualViewport && Math.abs(window.visualViewport.scale - 1) > 0.01;
@@ -1223,14 +1223,16 @@
       }
 
       function go(n) {
-        if (Date.now() < sceneTransitionUntil) return;
+        const nowGo = Date.now();
+        if (nowGo < sceneTransitionUntil || (sceneShownAt && nowGo - sceneShownAt < 240)) return;
         n = Math.max(0, Math.min(scenes.length - 1, n));
         if (n === idx) return;
         const out = scenes[idx];
         const nextScene = scenes[n];
         if (out.classList.contains("epk-return-home")) window.hideFeatureClosing?.();
-        sceneTransitionUntil = Date.now() + REFRACTORY;
-        lastFire = Date.now();
+        sceneTransitionUntil = nowGo + REFRACTORY;
+        sceneShownAt = nowGo + OUT;
+        lastFire = nowGo;
         const direction = n > idx ? 1 : -1;
 
         if (!reduced()) {
@@ -1246,6 +1248,7 @@
         idx = n;
         setTimeout(() => {
           if (idx !== n) return;
+          sceneShownAt = Date.now();
           nextScene.classList.add("scene-on");
           if (nextScene.classList.contains("epk-return-home")) {
             window.playFeatureClosing?.();
@@ -1330,22 +1333,24 @@
           clearTimeout(vIdleTimer);
           vIdleTimer = setTimeout(() => { vAcc = 0; }, 200);
           if (vLocked) {
-            const vUnlock = Math.max(240, REFRACTORY - (now - lastFire));
+            const sinceFire = now - lastFire;
+            const vUnlock = sinceFire > REFRACTORY ? 110 : Math.max(140, REFRACTORY - sinceFire);
             clearTimeout(vEndTimer);
             vEndTimer = setTimeout(() => { vLocked = false; vAcc = 0; vMinTail = Infinity; }, vUnlock);
-            if (dir !== vDir && now - lastFire > 520) {
+            const shownReady = !sceneShownAt || now - sceneShownAt >= 240;
+            if (dir !== vDir && sinceFire > 380) {
               vLocked = false; vAcc = 0; vMinTail = Infinity;
-            } else if (now - lastFire > REFRACTORY && abs >= 38 && abs >= vMinTail * 3 + 16) {
+            } else if (sinceFire > REFRACTORY && shownReady && ((abs >= 10 && abs > vMinTail * 1.8 + 4) || (sinceFire > 1150 && abs >= 8))) {
               vLocked = false; vAcc = 0; vMinTail = Infinity;
             } else {
               if (abs < vMinTail) vMinTail = abs;
               return;
             }
           }
-          if (now - lastFire < REFRACTORY) return;
+          if (now - lastFire < REFRACTORY || (sceneShownAt && now - sceneShownAt < 240)) return;
           if (dir !== vDir) { vAcc = 0; vDir = dir; }
           vAcc += d;
-          if (Math.abs(vAcc) >= 58) {
+          if (Math.abs(vAcc) >= 36) {
             vAcc = 0;
             vLocked = true;
             vMinTail = abs;

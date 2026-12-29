@@ -4010,6 +4010,10 @@ html.mpm-intro-active body{position:fixed!important;inset:0!important;width:100%
   }
   function hydrateScene(scene, preloadOnly){
     if(!scene) return;
+    if(scene.id === 'narrative' && window.__hydrateDeck){
+      window.__hydrateDeck();
+      return;
+    }
     scene.querySelectorAll('img[data-defer-src]').forEach(function(im){
       if(im.dataset.deferSrcset){
         im.srcset = im.dataset.deferSrcset;
@@ -4217,6 +4221,23 @@ html.mpm-intro-active body{position:fixed!important;inset:0!important;width:100%
       return diff;
     }
 
+    var deckHydrated = false;
+    function hydrateDeckNearby(){
+      deckHydrated = true;
+      cards.forEach(function(card, i){
+        if(Math.abs(relPos(i)) > 1) return;
+        card.querySelectorAll('img[data-defer-src]').forEach(function(im){
+          if(im.dataset.deferSrcset){
+            im.srcset = im.dataset.deferSrcset;
+            im.removeAttribute('data-defer-srcset');
+          }
+          im.src = im.dataset.deferSrc;
+          im.removeAttribute('data-defer-src');
+        });
+      });
+    }
+    window.__hydrateDeck = hydrateDeckNearby;
+
     function renderDeck(){
       cards.forEach(function(card, i){
         var pos = relPos(i);
@@ -4226,6 +4247,7 @@ html.mpm-intro-active body{position:fixed!important;inset:0!important;width:100%
       });
       if(countEl) countEl.textContent = String(active + 1).padStart(2, '0') + ' / ' + String(total).padStart(2, '0');
       try { sessionStorage.setItem('aw_deck_idx', String(active)); } catch(_){}
+      if(deckHydrated) hydrateDeckNearby();
     }
 
     function step(dir){
