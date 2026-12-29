@@ -5088,7 +5088,8 @@ html.film-fixed body main #stills .stills-img {
   object-fit: cover;
   opacity: 1;
   filter: blur(0);
-  transition: opacity 0.28s ease, filter 0.28s ease;
+  transition: opacity 1.05s cubic-bezier(0.22, 1, 0.36, 1), filter 1.05s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, filter;
   -webkit-user-drag: none;
 }
 html.film-fixed body main #stills .stills-img.is-cropped {
@@ -5101,7 +5102,8 @@ html.film-fixed body main #stills .stills-img.is-cropped {
 }
 html.film-fixed body main #stills .stills-img.is-swapping {
   opacity: 0;
-  filter: blur(4px);
+  filter: blur(5px);
+  transition: opacity 0.65s cubic-bezier(0.4, 0, 0.2, 1), filter 0.65s cubic-bezier(0.4, 0, 0.2, 1);
 }
 html.film-fixed body main #stills .stills-hit {
   position: absolute;
@@ -5181,7 +5183,7 @@ html.film-fixed body main #stills .stills-tick::before {
   width: 14px;
   height: 1px;
   background: rgba(255, 255, 255, 0.2);
-  transition: background-color 0.25s ease, width 0.25s ease, height 0.25s ease;
+  transition: background-color 0.55s ease, width 0.55s ease, height 0.55s ease;
 }
 html.film-fixed body main #stills .stills-tick:hover::before {
   background: rgba(255, 255, 255, 0.55);
@@ -5281,6 +5283,7 @@ html.film-fixed body main #stills .stills-tick[aria-current="true"]::before {
 
   let idx = 0;
   let swapTimer = 0;
+  let swapSeq = 0;
   let warmed = false;
 
   STILLS.forEach((s, i) => {
@@ -5316,6 +5319,7 @@ html.film-fixed body main #stills .stills-tick[aria-current="true"]::before {
 
   function go(n, immediate) {
     clearTimeout(swapTimer);
+    const seq = ++swapSeq;
     idx = (n + STILLS.length) % STILLS.length;
     const item = STILLS[idx];
 
@@ -5325,18 +5329,36 @@ html.film-fixed body main #stills .stills-tick[aria-current="true"]::before {
     });
 
     const apply = () => {
+      if (seq !== swapSeq) return;
       img.classList.toggle("is-cropped", !!item.cropped);
       img.src = item.src;
       img.alt = item.alt;
-      requestAnimationFrame(() => img.classList.remove("is-swapping"));
+      const reveal = () => {
+        if (seq !== swapSeq) return;
+        requestAnimationFrame(() => {
+          if (seq !== swapSeq) return;
+          requestAnimationFrame(() => {
+            if (seq !== swapSeq) return;
+            img.classList.remove("is-swapping");
+          });
+        });
+      };
+      if (typeof img.decode === "function") {
+        img.decode().catch(() => {}).finally(reveal);
+      } else {
+        reveal();
+      }
     };
 
     if (immediate || matchMedia("(prefers-reduced-motion: reduce)").matches) {
       img.classList.remove("is-swapping");
-      apply();
+      img.classList.toggle("is-cropped", !!item.cropped);
+      img.src = item.src;
+      img.alt = item.alt;
     } else {
+      const alreadyFaded = img.classList.contains("is-swapping") && parseFloat(getComputedStyle(img).opacity) < 0.08;
       img.classList.add("is-swapping");
-      swapTimer = setTimeout(apply, 150);
+      swapTimer = setTimeout(apply, alreadyFaded ? 60 : 640);
     }
 
     preload(idx - 1);
