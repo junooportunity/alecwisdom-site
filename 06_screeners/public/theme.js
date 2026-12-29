@@ -3,26 +3,53 @@
   if (window.__awAdminThemeLoaded) return;
   window.__awAdminThemeLoaded = true;
 
-  const KEY = "aw-theme-override";
+  const KEY = "aw-theme-session";
+  const SYS_KEY = "aw-theme-session-sys";
   const LIGHT_BG = "#f4f1ea";
   const DARK_BG = "#080808";
   const root = document.documentElement;
-  const mq = window.matchMedia
+  const mqLight = window.matchMedia
     ? window.matchMedia("(prefers-color-scheme: light)")
+    : null;
+  const mqDark = window.matchMedia
+    ? window.matchMedia("(prefers-color-scheme: dark)")
     : null;
 
   try {
     localStorage.removeItem("aw-theme");
+    localStorage.removeItem("aw-theme-override");
   } catch {}
 
   function systemTheme() {
-    return mq && mq.matches ? "light" : "dark";
+    if (window.matchMedia) {
+      if (window.matchMedia("(prefers-color-scheme: light)").matches) return "light";
+      if (window.matchMedia("(prefers-color-scheme: dark)").matches) return "dark";
+    }
+    if (mqLight && mqLight.matches) return "light";
+    if (mqDark && mqDark.matches) return "dark";
+    return "dark";
+  }
+
+  let lastSystem = systemTheme();
+
+  function clearOverride() {
+    try {
+      sessionStorage.removeItem(KEY);
+      sessionStorage.removeItem(SYS_KEY);
+    } catch {}
   }
 
   function readSaved() {
     try {
-      const v = localStorage.getItem(KEY);
-      return v === "light" || v === "dark" ? v : null;
+      const v = sessionStorage.getItem(KEY);
+      if (v !== "light" && v !== "dark") return null;
+      const savedSys = sessionStorage.getItem(SYS_KEY);
+      const curSys = systemTheme();
+      if (savedSys && savedSys !== curSys) {
+        clearOverride();
+        return null;
+      }
+      return v;
     } catch {
       return null;
     }
@@ -132,8 +159,12 @@
     root.dataset.theme = theme;
     if (persist) {
       try {
-        if (theme === systemTheme()) localStorage.removeItem(KEY);
-        else localStorage.setItem(KEY, theme);
+        const curSys = systemTheme();
+        if (theme === curSys) clearOverride();
+        else {
+          sessionStorage.setItem(KEY, theme);
+          sessionStorage.setItem(SYS_KEY, curSys);
+        }
       } catch {}
     }
     updateMeta(theme, isToggle);
@@ -142,19 +173,37 @@
 
   applyTheme(resolveTheme(), false, false);
 
-  if (mq) {
-    const onSystemChange = (e) => {
-      if (!readSaved()) applyTheme(e.matches ? "light" : "dark", false, true);
-    };
-    if (mq.addEventListener) mq.addEventListener("change", onSystemChange);
-    else if (mq.addListener) mq.addListener(onSystemChange);
+  function syncWithDevice() {
+    const curSys = systemTheme();
+    if (curSys !== lastSystem) {
+      lastSystem = curSys;
+      clearOverride();
+      applyTheme(curSys, false, true);
+      return;
+    }
+    const desired = resolveTheme();
+    if (root.dataset.theme !== desired) {
+      applyTheme(desired, false, true);
+    }
   }
 
-  window.addEventListener("storage", (e) => {
-    if (e.key === KEY) {
-      applyTheme(resolveTheme(), false, true);
-    }
+  const onSystemChange = () => {
+    const curSys = systemTheme();
+    if (curSys === lastSystem && root.dataset.theme === curSys && !readSaved()) return;
+    lastSystem = curSys;
+    clearOverride();
+    applyTheme(curSys, false, true);
+  };
+  [mqLight, mqDark].forEach((m) => {
+    if (!m) return;
+    if (m.addEventListener) m.addEventListener("change", onSystemChange);
+    else if (m.addListener) m.addListener(onSystemChange);
   });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") syncWithDevice();
+  });
+  window.addEventListener("pageshow", syncWithDevice);
+  window.addEventListener("focus", syncWithDevice);
 
   window.awToggleTheme = () => {
     const next = root.dataset.theme === "light" ? "dark" : "light";

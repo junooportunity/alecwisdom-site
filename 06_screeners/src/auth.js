@@ -31,12 +31,16 @@ export async function link(c, a) {
 async function resolveInvite(c, email) {
   const token = c.body.token;
   if (token) {
-    const [key, sig] = str(token, 150).split(".");
-    if (
-      token !== key + "." + sig ||
-      !equal(sig, await mac(c, "invite", c.scope, key))
-    )
+    const rawTok = str(token, 150);
+    let key = rawTok;
+    if (rawTok.includes(".")) {
+      const [k, sig] = rawTok.split(".");
+      if (rawTok !== k + "." + sig || !equal(sig, await mac(c, "invite", c.scope, k)))
+        return null;
+      key = k;
+    } else if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawTok)) {
       return null;
+    }
     const a = await one(
       c,
       "SELECT * FROM invites WHERE id=? AND film=?",
@@ -149,6 +153,79 @@ export async function state(c) {
       qualities: has720 ? ["1080p", "720p"] : ["1080p"],
       packet,
     });
+  }
+  if (!ok && a && a.email) {
+    const v = await one(
+      c,
+      `INSERT INTO viewers(id,film,email,first,last,invite,verified,accessed)
+       VALUES (?,?,?,?,?,?,?,?)
+       ON CONFLICT(film,email) DO UPDATE SET first=excluded.first,last=excluded.last,invite=excluded.invite,accessed=excluded.accessed
+       WHERE viewers.blocked IS NULL RETURNING id,position`,
+      id(),
+      c.scope,
+      a.email,
+      a.first || "",
+      a.last || "",
+      a.id,
+      c.now,
+      c.now,
+    );
+    if (v) {
+      const raw = id() + id();
+      const expires = Math.min(c.now + 30 * day, a.expires);
+      await run(
+        c,
+        "INSERT INTO sessions VALUES (?,?,?,?,?,?)",
+        await mac(c, "session", raw),
+        c.scope,
+        a.email,
+        v.id,
+        a.id,
+        expires,
+      );
+      const has720 = !!(
+        c.film.media &&
+        (await c.env.MEDIA.head(c.film.media.replace(/\.mp4$/, "-720p.mp4")))
+      );
+      let packet = null;
+      if (a.packet_feature) {
+        const pkt = getPacket(a.packet_feature);
+        if (pkt) {
+          const [scriptRow, deckRow] = await Promise.all([
+            one(c, "SELECT slug,pages,r2_key FROM scripts WHERE slug=?", pkt.scriptSlug),
+            one(c, "SELECT slug,pages,r2_key FROM scripts WHERE slug=?", pkt.deckSlug),
+          ]);
+          packet = {
+            slug: pkt.slug,
+            title: pkt.title,
+            facts: pkt.facts,
+            status: pkt.status,
+            logline: pkt.logline,
+            directorNote: a.director_note || pkt.defaultDirectorNote,
+            poster: pkt.poster,
+            scriptSlug: pkt.scriptSlug,
+            deckSlug: pkt.deckSlug,
+            hasScript: !!scriptRow?.r2_key,
+            hasDeck: !!deckRow?.r2_key,
+            scriptPages: scriptRow?.pages || pkt.pages,
+            deckUrl: "/scripts/" + pkt.deckSlug,
+            scriptUrl: "/scripts/" + pkt.scriptSlug,
+          };
+        }
+      }
+      const maxAge = Math.max(60, Math.floor((expires - c.now) / 1000));
+      return json(
+        {
+          verified: true,
+          position: v.position || 0,
+          seconds: c.film.seconds,
+          captioned: !!c.film.captions,
+          qualities: has720 ? ["1080p", "720p"] : ["1080p"],
+          packet,
+        },
+        cookie(c, raw, maxAge),
+      );
+    }
   }
   return json({
     verified: false,

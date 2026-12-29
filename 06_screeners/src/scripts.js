@@ -52,12 +52,16 @@ export async function scriptLink(c, inv) {
 async function resolveScriptInvite(c, email) {
   const token = c.body?.token;
   if (token) {
-    const [key, sig] = str(token, 150).split(".");
-    if (
-      token !== key + "." + sig ||
-      !equal(sig, await mac(c, "script_invite", c.script.slug, key))
-    )
+    const rawTok = str(token, 150);
+    let key = rawTok;
+    if (rawTok.includes(".")) {
+      const [k, sig] = rawTok.split(".");
+      if (rawTok !== k + "." + sig || !equal(sig, await mac(c, "script_invite", c.script.slug, k)))
+        return null;
+      key = k;
+    } else if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawTok)) {
       return null;
+    }
     const inv = await one(
       c,
       "SELECT * FROM script_invites WHERE id=? AND script=?",
@@ -142,6 +146,53 @@ export async function scriptState(c) {
       lastPage: s.last_page || 1,
       watermark: s.watermark ? (s.first + " " + s.last).toUpperCase() : "",
     });
+  }
+  if (!ok && inv && inv.email) {
+    const reader = await one(
+      c,
+      `INSERT INTO script_readers(id,script,email,first,last,invite,verified,accessed,last_page)
+       VALUES (?,?,?,?,?,?,?,?,1)
+       ON CONFLICT(script,email) DO UPDATE SET first=excluded.first,last=excluded.last,invite=excluded.invite,accessed=excluded.accessed
+       WHERE script_readers.blocked IS NULL RETURNING id,last_page`,
+      id(),
+      c.script.slug,
+      inv.email,
+      inv.first || "",
+      inv.last || "",
+      inv.id,
+      c.now,
+      c.now,
+    );
+    if (reader) {
+      const raw = id() + id();
+      const scope = "script:" + c.script.slug;
+      const expires = Math.min(c.now + 30 * day, inv.expires);
+      await run(
+        c,
+        "INSERT INTO sessions VALUES (?,?,?,?,?,?)",
+        await mac(c, "session", raw),
+        scope,
+        inv.email,
+        null,
+        null,
+        expires,
+      );
+      const maxAge = Math.max(60, Math.floor((expires - c.now) / 1000));
+      return json(
+        {
+          verified: true,
+          title: c.script.title,
+          subtitle: c.script.subtitle,
+          pages: c.script.pages,
+          hasPdf: !!c.script.r2_key,
+          hasPassword: !!c.script.password_hash,
+          returnHref: scriptReturnHref(c.script.slug),
+          lastPage: reader.last_page || 1,
+          watermark: inv.watermark ? (inv.first + " " + inv.last).toUpperCase() : "",
+        },
+        cookie(c, raw, maxAge),
+      );
+    }
   }
   return json({
     verified: false,

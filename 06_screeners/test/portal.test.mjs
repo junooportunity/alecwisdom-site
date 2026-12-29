@@ -133,10 +133,16 @@ test("Local D1, R2, verification and screening lifecycle", async (t) => {
   await post("films", {}, "", dash, 401);
   await post("begin", {}, "", base, 401);
   await post("request", identity, "", base, 403, "https://example.org");
-  assert.equal((await post("state", identity)).prefill.email, email);
+  const auto = await post("state", identity);
+  assert.equal(auto.verified, true);
+  assert.ok(auto.cookie);
   assert.equal(
     (await post("state", { token: identity.token + "x" })).prefill,
     null,
+  );
+  assert.equal(
+    (await post("state", { token: identity.token + "x" })).verified,
+    false,
   );
   const hidden = await post("request", {
     ...identity,
@@ -284,7 +290,7 @@ test("One code cannot exceed the retry budget and a new code replaces it", async
   await wait(200);
   assert.equal(inbox.filter((m) => m.to === admin).length, 2);
   await query("UPDATE sessions SET expires=?", Date.now() - 1);
-  assert.equal((await send("state", {}, cookie)).data.verified, false);
+  assert.equal((await send("state", { token: "" }, cookie)).data.verified, false);
 });
 
 test("First-party telemetry ingestion, admin exclusion, and unified /admin API", async (t) => {
@@ -554,7 +560,9 @@ test("First-party requests, campaign alerts, Henosis audio, and private script r
   };
 
   const pre = await postScript("state", { token: sToken });
-  assert.equal(pre.prefill.email, "exec@studio.test");
+  assert.equal(pre.verified, true);
+  assert.ok(pre.cookie);
+  assert.equal((await postScript("state", { token: sToken + "x" })).verified, false);
   inbox.length = 0;
   await postScript("request", {
     first: "Claire",
