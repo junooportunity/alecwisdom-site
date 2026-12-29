@@ -12,7 +12,7 @@
       posterSrcset: "/01_images/Posters/Knox%20City-1000.webp 1000w, /01_images/Posters/Knox%20City.webp?v=2 1792w",
       facts: "ROAD THRILLER · FEATURE",
       wordmark: "/01_images/Logos/knox-city-title-cropped.png",
-      storyHtml: "<p>A widower spends his final days in a flophouse on the Texas plains, painting his toenails between benders.</p>",
+      storyHtml: "<p>A young Odessa sex worker steals $38,000 from a dead man\u2019s motel room and drags her dying neighbor across West Texas to Knox City.</p>",
       devStatus: "IN DEVELOPMENT",
       pills: [
         { href: "/scripts/knox-city-pitch-deck", label: "Pitch Deck" },
