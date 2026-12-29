@@ -942,8 +942,10 @@
 
       var activeIdx = 0; // 0 = contact, 1 = bio
       var transitionUntil = 0;
+      var lastFire = 0;
+      var sceneShownAt = 0;
       var OUT = 340;
-      var REFRACTORY = 620;
+      var REFRACTORY = 680;
 
       function placeNav() {
         if (!nav || !frame) return;
@@ -981,8 +983,13 @@
 
       function go(nextIdx, instant) {
         if (nextIdx === activeIdx) return;
-        if (!instant && Date.now() < transitionUntil) return;
-        if (!instant) transitionUntil = Date.now() + REFRACTORY;
+        var nowGo = Date.now();
+        if (!instant && (nowGo < transitionUntil || (sceneShownAt && nowGo - sceneShownAt < 240))) return;
+        if (!instant) {
+          transitionUntil = nowGo + REFRACTORY;
+          sceneShownAt = nowGo + OUT;
+          lastFire = nowGo;
+        }
         var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         var outEl = activeIdx === 0 ? contactScene : bioScene;
         var inEl = nextIdx === 0 ? contactScene : bioScene;
@@ -1012,6 +1019,7 @@
         }, 340);
         setTimeout(function () {
           if (activeIdx !== nextIdx) return;
+          sceneShownAt = Date.now();
           if (nextIdx === 1) bioScene.scrollTop = 0;
           if (nextIdx === 0 && bioPill) {
             bioPill.classList.remove("cue-draw");
@@ -1045,17 +1053,47 @@
         else if (e.key === "ArrowUp" || e.key === "PageUp") { e.preventDefault(); go(0); }
       });
 
-      // Subtle wheel / touch gesture matching homepage scene engine
-      var wheelAcc = 0, wheelTimer = 0;
+      // Velocity-envelope trackpad inertia latch matching homepage scene engine
+      var vAcc = 0, vLocked = false, vDir = 0, vMinTail = Infinity, vEndTimer = 0, vIdleTimer = 0;
       window.addEventListener("wheel", function (e) {
+        if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
         var d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
         if (!d) return;
-        clearTimeout(wheelTimer);
-        wheelTimer = setTimeout(function () { wheelAcc = 0; }, 180);
-        wheelAcc += d;
-        if (activeIdx === 0 && wheelAcc >= 38) { wheelAcc = 0; go(1); }
-        else if (activeIdx === 1 && wheelAcc <= -38 && bioScene.scrollTop <= 2) { wheelAcc = 0; go(0); }
-      }, { passive: true });
+        if (activeIdx === 1 && bioScene.scrollTop > 2) return;
+        var now = Date.now();
+        var dir = d > 0 ? 1 : -1;
+        var abs = Math.abs(d);
+        if ((activeIdx === 0 && dir < 0) || (activeIdx === 1 && dir > 0)) return;
+        e.preventDefault();
+        clearTimeout(vIdleTimer);
+        vIdleTimer = setTimeout(function () { vAcc = 0; }, 200);
+        if (vLocked) {
+          var sinceFire = now - lastFire;
+          var vUnlock = sinceFire > REFRACTORY ? 110 : Math.max(140, REFRACTORY - sinceFire);
+          clearTimeout(vEndTimer);
+          vEndTimer = setTimeout(function () { vLocked = false; vAcc = 0; vMinTail = Infinity; }, vUnlock);
+          var shownReady = !sceneShownAt || now - sceneShownAt >= 240;
+          if (dir !== vDir && sinceFire > 380) {
+            vLocked = false; vAcc = 0; vMinTail = Infinity;
+          } else if (sinceFire > REFRACTORY && shownReady && ((abs >= 10 && abs > vMinTail * 1.8 + 4) || (sinceFire > 1150 && abs >= 8))) {
+            vLocked = false; vAcc = 0; vMinTail = Infinity;
+          } else {
+            if (abs < vMinTail) vMinTail = abs;
+            return;
+          }
+        }
+        if (now - lastFire < REFRACTORY || (sceneShownAt && now - sceneShownAt < 240)) return;
+        if (dir !== vDir) { vAcc = 0; vDir = dir; }
+        vAcc += d;
+        if (Math.abs(vAcc) >= 36) {
+          vAcc = 0;
+          vLocked = true;
+          vMinTail = abs;
+          clearTimeout(vEndTimer);
+          vEndTimer = setTimeout(function () { vLocked = false; vAcc = 0; vMinTail = Infinity; }, REFRACTORY);
+          go(dir > 0 ? 1 : 0);
+        }
+      }, { passive: false });
 
       var ty = 0;
       window.addEventListener("touchstart", function (e) { ty = e.touches[0].clientY; }, { passive: true });
