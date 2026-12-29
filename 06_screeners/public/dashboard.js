@@ -3014,7 +3014,7 @@ export async function dashboard(
 
   async function ensurePersonal() {
     if (personalCtrl) return personalCtrl;
-    const mod = await import("./personal-ui.js?v=24");
+    const mod = await import("./personal-ui.js?v=25");
     personalCtrl = mod.mountPersonalOS(el("#domainPersonal"), {
       api,
       modal,

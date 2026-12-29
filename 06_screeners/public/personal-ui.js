@@ -348,16 +348,14 @@ export function mountPersonalOS(
    </div>
   </div>
 
-  <!-- JOURNAL SUB-VIEW (Clean stream + Journal Entry / Harness Prompt boundary + Habits modal) -->
+  <!-- JOURNAL SUB-VIEW (Clean stream + Habits modal) -->
   <div id="persJournalView" class="view-frame dash-view" hidden>
    <div class="quiet-bar">
     <div class="quiet-group" role="group" aria-label="Journal stream filter">
      <button type="button" data-jrn-filter="entries" aria-pressed="true">Entries</button>
-     <button type="button" data-jrn-filter="harness" aria-pressed="false">Harness</button>
     </div>
     <div class="quiet-group">
      <button id="persToggleCompose" type="button">+ New</button>
-     <button id="persSyncDoc" type="button">Sync Doc</button>
     </div>
    </div>
 
@@ -365,7 +363,6 @@ export function mountPersonalOS(
     <div class="pers-jrn-compose-top">
      <div class="pers-jrn-mode-switch" role="group" aria-label="Compose mode">
       <button type="button" data-jrn-mode="entry" aria-pressed="true">Journal Entry</button>
-      <button type="button" data-jrn-mode="prompt" aria-pressed="false">Harness Prompt</button>
      </div>
      <span id="persJrnSyncNote" class="dim"></span>
     </div>
@@ -376,37 +373,6 @@ export function mountPersonalOS(
       <button type="button" id="persCancelCompose" class="secondary-pill">Cancel</button>
      </div>
     </form>
-    <div id="persHarnessNotice" class="pers-harness-panel" hidden>
-     <div class="pers-harness-bar">
-      <span id="persHarnessBadge" class="pers-harness-badge">Checking Mac Harness...</span>
-      <div class="pers-harness-bar-actions">
-       <div class="pers-jrn-mode-switch" role="group" aria-label="Harness action type">
-        <button type="button" data-hrn-action="coding" aria-pressed="true">Coding</button>
-        <button type="button" data-hrn-action="pilot" aria-pressed="false">Pilot Run</button>
-       </div>
-       <button type="button" id="persHarnessRefresh" class="text-action">Reconnect</button>
-      </div>
-     </div>
-     <form id="persHarnessForm" class="pers-note-form" hidden>
-      <textarea id="persHarnessPrompt" rows="3" maxlength="2000" required placeholder="Describe the coding change or harness task..."></textarea>
-      <div class="pers-note-actions">
-       <button type="submit" id="persHarnessSend" class="primary glass-pill"><span>Run on Mac</span></button>
-       <button type="button" id="persHarnessKill" class="secondary-pill">Kill Switch</button>
-      </div>
-     </form>
-     <div id="persHarnessLocked" class="pers-harness-offline-box" hidden>
-      <p><strong>Mac Harness Reachable · Passkey Required</strong></p>
-      <p>Unlock once on <code>phone.nb.alecwisdom.com:8443</code> with Face ID / Passkey, then tap <strong>Reconnect</strong>.</p>
-      <div class="pers-note-actions">
-       <a href="https://phone.nb.alecwisdom.com:8443" target="_blank" rel="noopener" class="primary glass-pill"><span>Unlock with Passkey</span></a>
-       <button type="button" id="persHarnessRecheckLocked" class="secondary-pill">Reconnect</button>
-      </div>
-     </div>
-     <div id="persHarnessOffline" class="pers-harness-offline-box" hidden>
-      <p><strong>Mac Harness Offline</strong></p>
-      <p>Connect NetBird on this device and ensure the Mac service is running on <code>phone.nb.alecwisdom.com:8443</code>. Harness prompts never sync to your Google Doc.</p>
-     </div>
-    </div>
    </section>
 
    <section class="dash-panel records-panel pers-jrn-panel">
@@ -1767,7 +1733,6 @@ export function mountPersonalOS(
 
   function renderJournal() {
     if (!jrnData) return;
-    q("#persSyncDoc").textContent = jrnData.docConnected ? "Sync Doc" : "Link Doc";
     q("#persJrnSyncNote").textContent = jrnStatusMsg;
     container.querySelectorAll("[data-jrn-filter]").forEach((b) =>
       b.setAttribute("aria-pressed", String(b.dataset.jrnFilter === jrnFilter)),
@@ -1999,109 +1964,15 @@ export function mountPersonalOS(
     }
   });
 
-  // Journal bottom Habits modal + stream filters + compose mode switch
+  // Journal bottom Habits modal + stream filters
   q("#persOpenHabits").onclick = guarded(() => openHabitsSheet());
 
   container.querySelectorAll("[data-jrn-filter]").forEach((btn) => {
     btn.onclick = () => {
       jrnFilter = btn.dataset.jrnFilter;
       renderJournal();
-      if (jrnFilter === "harness" && (harnessState.status === "idle" || harnessState.status === "offline")) {
-        checkHarnessConnection();
-      }
     };
   });
-
-  container.querySelectorAll("[data-jrn-mode]").forEach((btn) => {
-    btn.onclick = () => {
-      jrnComposeMode = btn.dataset.jrnMode;
-      const isPrompt = jrnComposeMode === "prompt";
-      container.querySelectorAll("[data-jrn-mode]").forEach((b) =>
-        b.setAttribute("aria-pressed", String(b.dataset.jrnMode === jrnComposeMode)),
-      );
-      q("#persJrnForm").hidden = isPrompt;
-      q("#persHarnessNotice").hidden = !isPrompt;
-      if (isPrompt) {
-        if (harnessState.status === "idle" || harnessState.status === "offline") {
-          checkHarnessConnection();
-        } else {
-          renderHarnessControls();
-        }
-      } else {
-        q("#persJrnBody").focus();
-      }
-    };
-  });
-
-  container.querySelectorAll("[data-hrn-action]").forEach((btn) => {
-    btn.onclick = () => {
-      harnessState.actionMode = btn.dataset.hrnAction;
-      renderHarnessControls();
-    };
-  });
-
-  q("#persHarnessRefresh").onclick = () => checkHarnessConnection();
-  q("#persHarnessRecheckLocked").onclick = () => checkHarnessConnection();
-
-  q("#persHarnessKill").onclick = async () => {
-    if (!harnessState.csrfToken) return;
-    await harnessFetch("/api/v1/kill-switch", { method: "POST", body: {} });
-    harnessState.status = "locked";
-    harnessState.csrfToken = "";
-    renderHarnessControls();
-    if (jrnFilter === "harness") renderJournal();
-  };
-
-  q("#persHarnessForm").onsubmit = async (e) => {
-    e.preventDefault();
-    const promptEl = q("#persHarnessPrompt");
-    const promptText = promptEl.value.trim();
-    if (!promptText || harnessState.busy) return;
-    harnessState.busy = true;
-    renderHarnessControls();
-    const ts = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-    try {
-      let res;
-      if (harnessState.actionMode === "coding") {
-        const sessionId = `phone-${Date.now().toString(36)}`;
-        res = await harnessFetch("/api/v1/coding/prompt", {
-          method: "POST",
-          body: { session_id: sessionId, prompt: promptText },
-        });
-      } else {
-        res = await harnessFetch("/api/v1/harness/run", {
-          method: "POST",
-          body: { focus: promptText, max_leads: 5 },
-        });
-      }
-      if (res.status === 401 || res.status === 403) {
-        harnessState.status = "locked";
-        harnessState.csrfToken = "";
-      }
-      const d = res.data || {};
-      harnessState.items.unshift({
-        title: harnessState.actionMode === "coding" ? "Coding Prompt" : "Harness Pilot",
-        ts,
-        status: res.ok ? (d.status || "ok") : (d.error?.code || `HTTP ${res.status}`),
-        summary: res.ok
-          ? d.intent_summary || d.summary || `Completed (${d.provider_mode || d.run_id || "ok"})`
-          : promptText.slice(0, 120),
-        files: (d.applied_files || []).map((f) => f.rel_path || f),
-        branch: d.branch || "",
-        diffHash: d.diff_hash || "",
-        error: res.ok ? "" : d.error?.message || "Request failed",
-      });
-      if (res.ok) promptEl.value = "";
-      jrnFilter = "harness";
-      renderJournal();
-    } catch {
-      harnessState.status = "offline";
-    } finally {
-      harnessState.busy = false;
-      renderHarnessControls();
-      if (jrnFilter === "harness") renderJournal();
-    }
-  };
 
   // Journal events
   q("#persToggleCompose").onclick = () => {
@@ -2113,26 +1984,6 @@ export function mountPersonalOS(
     jrnComposeOpen = false;
     q("#persJrnComposer").hidden = true;
   };
-  q("#persSyncDoc").onclick = guarded(async () => {
-    if (!jrnData?.docConnected) {
-      openJournalBridgeModal();
-      return;
-    }
-    const btn = q("#persSyncDoc");
-    btn.disabled = true;
-    btn.textContent = "Syncing...";
-    try {
-      const res = await api("personal-journal-sync", {});
-      jrnStatusMsg = res.ok
-        ? `Synced · ${res.sync?.imported || 0} pulled, ${res.sync?.pushed || 0} pushed`
-        : res.sync?.reason || "Sync failed";
-      await refreshJournal();
-      habData = null;
-    } finally {
-      btn.disabled = false;
-      btn.textContent = "Sync Doc";
-    }
-  });
 
   q("#persJrnForm").onsubmit = guarded(async (e) => {
     e.preventDefault();

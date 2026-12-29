@@ -569,7 +569,13 @@ export function parseJournalDocText(rawText) {
 }
 
 function normEntryFingerprint(day, entryTime, body) {
-  const cleanBody = String(body || "").replace(/\s+/g, " ").trim().toLowerCase().slice(0, 96);
+  const cleanBody = String(body || "")
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase()
+    .slice(0, 96);
   const cleanTime = String(entryTime || "").replace(/\s+/g, "").toLowerCase();
   return `${day}|${cleanTime}|${cleanBody}`;
 }
@@ -670,7 +676,7 @@ async function syncJournalDoc(c) {
   try {
     const res = await callJournalBridge(bridge, { action: "read" });
     const parsed = parseJournalDocText(res.text || "");
-    const existing = await all(c, "SELECT id, day, entry_time, body, source, doc_id FROM journal_entries");
+    const existing = await all(c, "SELECT id, day, entry_time, body, source, doc_id, created FROM journal_entries");
     const existingFp = new Set(existing.map((e) => normEntryFingerprint(e.day, e.entry_time, e.body)));
     const docFp = new Set(parsed.map((e) => normEntryFingerprint(e.day, e.entry_time, e.body)));
 
@@ -721,20 +727,43 @@ async function syncJournalDoc(c) {
       await c.env.DB.batch(statements.slice(i, i + 50));
     }
 
-    // 2. Push any Admin-authored entries that aren't in the Google Doc yet
+    // 2. Reconcile Admin-authored entries that already landed in the Google Doc,
+    //    and push only genuinely unsynced ones (skip in-flight background pushes < 45s old)
+    for (const e of existing) {
+      if (
+        (e.source === "Admin · Quick Entry" || e.source === "Admin · Syncing") &&
+        docFp.has(normEntryFingerprint(e.day, e.entry_time, e.body))
+      ) {
+        await run(c, "UPDATE journal_entries SET source='Journal #6 - 30 Years Old' WHERE id=?", e.id);
+      }
+    }
     let pushed = 0;
+    const staleSyncCutoff = c.now - 45000;
     const toPush = existing
-      .filter((e) => e.source === "Admin · Quick Entry" && !docFp.has(normEntryFingerprint(e.day, e.entry_time, e.body)))
+      .filter((e) => {
+        const isPending =
+          e.source === "Admin · Quick Entry" ||
+          (e.source === "Admin · Syncing" && (e.created || 0) < staleSyncCutoff);
+        return isPending && !docFp.has(normEntryFingerprint(e.day, e.entry_time, e.body));
+      })
       .sort((a, b) => a.day.localeCompare(b.day) || (a.created || 0) - (b.created || 0));
     for (const e of toPush.slice(0, 10)) {
-      await callJournalBridge(bridge, {
-        action: "append",
-        day: e.day,
-        entry_time: e.entry_time,
-        body: e.body,
-      });
-      await run(c, "UPDATE journal_entries SET source='Journal #6 - 30 Years Old' WHERE id=?", e.id);
-      pushed++;
+      const fp = normEntryFingerprint(e.day, e.entry_time, e.body);
+      await run(c, "UPDATE journal_entries SET source='Admin · Syncing' WHERE id=?", e.id);
+      try {
+        await callJournalBridge(bridge, {
+          action: "append",
+          day: e.day,
+          entry_time: e.entry_time,
+          body: e.body,
+        });
+        await run(c, "UPDATE journal_entries SET source='Journal #6 - 30 Years Old' WHERE id=?", e.id);
+        docFp.add(fp);
+        pushed++;
+      } catch (pushErr) {
+        await run(c, "UPDATE journal_entries SET source='Admin · Quick Entry' WHERE id=?", e.id);
+        throw pushErr;
+      }
     }
 
     return { connected: true, ok: true, imported, pushed, removed, docEntries: parsed.length, syncedAt: c.now };
@@ -2074,7 +2103,10 @@ export async function personalAdmin(c, action) {
     const docId = "16P9-Xe1VC1QFTTzkiM-ASy4DHt4PQAffgelW01hztJA";
     const bridge = await getJournalBridge(c);
 
-    // Write to D1 immediately so the UI responds in <100ms
+    // Write to D1 immediately so the UI responds in <100ms.
+    // Mark 'Admin · Syncing' while the background bridge push is in flight so a concurrent
+    // Sync Doc click or cron tick never appends a duplicate.
+    const initialSource = bridge ? "Admin · Syncing" : "Admin · Quick Entry";
     await run(
       c,
       `INSERT INTO journal_entries (id,day,entry_time,body,source,doc_id,created)
@@ -2083,12 +2115,12 @@ export async function personalAdmin(c, action) {
       day,
       entryTime,
       body,
-      "Admin · Quick Entry",
+      initialSource,
       docId,
       c.now,
     );
 
-    // Push to Google Apps Script in the background; if it fails, Sync Doc/cron retries automatically
+    // Push to Google Apps Script in the background; if it fails, reset to Quick Entry so Sync Doc/cron retries once
     let docSynced = false;
     let docError = "";
     if (bridge) {
@@ -2099,6 +2131,7 @@ export async function personalAdmin(c, action) {
           docSynced = true;
         } catch (err) {
           docError = err?.message || "Doc push failed; saved locally.";
+          await run(c, "UPDATE journal_entries SET source='Admin · Quick Entry' WHERE id=?", entryId).catch(() => {});
         }
       })();
       if (c.ctx?.waitUntil) {
