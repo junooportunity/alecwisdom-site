@@ -113,7 +113,6 @@
             letter-spacing: 0.5px;
             text-transform: uppercase;
             overflow-x: hidden;
-            animation: fadeIn 3s ease-out;
         }
 
         /* ==================== GRAIN ==================== */
@@ -3941,7 +3940,15 @@ html.mpm-intro-active body{position:fixed!important;inset:0!important;width:100%
         window.__awRestoreMonosClosing = true;
       }
     } else {
-      setTimeout(function(){ scenes[bootIdx].classList.add('scene-on'); }, 120);
+      requestAnimationFrame(function(){
+        requestAnimationFrame(function(){
+          if (idx !== bootIdx) return;
+          scenes[bootIdx].classList.add('scene-on');
+          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            scenes[bootIdx].animate([{translate:'0 8px'},{translate:'0 0'}],{duration:520,easing:'cubic-bezier(.2,.7,.2,1)'});
+          }
+        });
+      });
     }
   } else {
     scenes[0].classList.add('scene-on');
@@ -4743,7 +4750,7 @@ const frame=layer.querySelector('.sacred-framework'),hole=layer.querySelector('#
 if(footerLogo){new ResizeObserver(matchFooterLogo).observe(footerLogo);footerLogo.addEventListener('load',matchFooterLogo);}
 window.addEventListener('resize',matchFooterLogo);matchFooterLogo();
 let openingStarted=false,skipIntro=false;
-function end(){openingStarted=true;introLogo.removeEventListener('load',beginOpening);document.documentElement.classList.remove('mpm-boot');if(document.documentElement.classList.contains('closing-pending')){clearTimeout(timer);clearTimeout(artTimer);clearTimeout(contractTimer);clearTimeout(videoTimeout);layer.querySelector('.mobile-intro-video').pause();layer.classList.add('art-cleared','cleared','closing-settled');layer.inert=false;finalLink.tabIndex=0;document.documentElement.classList.add('closing-settled');document.documentElement.classList.remove('closing-pending');return;}clearTimeout(videoTimeout);const video=layer.querySelector('.mobile-intro-video');if(video)video.pause();clearTimeout(timer);clearTimeout(artTimer);clearTimeout(contractTimer);const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;if(!reduced&&!skipIntro){layer.classList.add('ms-fading');setTimeout(()=>layer.classList.remove('ms-fading'),740);}layer.classList.add('cleared');layer.inert=true;if(reduced||skipIntro)unlock();else setTimeout(unlock,720);}
+function end(){openingStarted=true;introLogo.removeEventListener('load',beginOpening);document.documentElement.classList.remove('mpm-boot');if(document.documentElement.classList.contains('closing-pending')){clearTimeout(timer);clearTimeout(artTimer);clearTimeout(contractTimer);clearTimeout(videoTimeout);layer.querySelector('.mobile-intro-video').pause();layer.classList.add('art-cleared','cleared','closing-settled');layer.inert=false;finalLink.tabIndex=0;document.documentElement.classList.add('closing-settled');document.documentElement.classList.remove('closing-pending');return;}clearTimeout(videoTimeout);const video=layer.querySelector('.mobile-intro-video');if(video)video.pause();clearTimeout(timer);clearTimeout(artTimer);clearTimeout(contractTimer);const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;if(!reduced&&!skipIntro){layer.classList.add('ms-fading');setTimeout(()=>layer.classList.remove('ms-fading'),740);}else{layer.style.transition='none';}layer.classList.add('cleared');layer.inert=true;if(reduced||skipIntro){unlock();requestAnimationFrame(()=>{layer.style.transition='';});}else setTimeout(unlock,720);}
 function play(){matchFooterLogo();clearTimeout(timer);layer.inert=false;layer.classList.remove('cleared','run','art-cleared','contracting','art-finished');void layer.offsetWidth;clearTimeout(artTimer);clearTimeout(contractTimer);const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;if(!reduced&&!layer.classList.contains('video-mode')){contractTimer=setTimeout(()=>layer.classList.add('contracting'),1450);}if(!reduced)artTimer=setTimeout(()=>layer.classList.add('art-cleared'),2350);timer=setTimeout(end,reduced?450:(layer.classList.contains('closing-sequence')?2400:2850));layer.classList.add('run');}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!layer.classList.contains('cleared')){e.stopImmediatePropagation();end();}},true);function start(){
  document.documentElement.classList.remove('mpm-boot');
