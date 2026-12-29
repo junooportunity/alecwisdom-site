@@ -154,7 +154,7 @@
       letter-spacing: 0.16em;
       color: rgba(255, 255, 255, 0.44);
     }
-    html.instagram-viewer .scroll-cue:not(.cue-below-contact) {
+    html.instagram-viewer body:not(.op-contact) .scroll-cue:not(.cue-below-contact) {
       bottom: 22px !important;
     }
   }
