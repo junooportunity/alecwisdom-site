@@ -5088,7 +5088,7 @@ html.film-fixed body main #stills .stills-img {
   object-fit: cover;
   opacity: 1;
   filter: blur(0);
-  transition: opacity 1.05s cubic-bezier(0.22, 1, 0.36, 1), filter 1.05s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.62s cubic-bezier(0.22, 1, 0.36, 1), filter 0.62s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: opacity, filter;
   -webkit-user-drag: none;
 }
@@ -5102,8 +5102,8 @@ html.film-fixed body main #stills .stills-img.is-cropped {
 }
 html.film-fixed body main #stills .stills-img.is-swapping {
   opacity: 0;
-  filter: blur(5px);
-  transition: opacity 0.65s cubic-bezier(0.4, 0, 0.2, 1), filter 0.65s cubic-bezier(0.4, 0, 0.2, 1);
+  filter: blur(4px);
+  transition: opacity 0.38s cubic-bezier(0.4, 0, 0.2, 1), filter 0.38s cubic-bezier(0.4, 0, 0.2, 1);
 }
 html.film-fixed body main #stills .stills-hit {
   position: absolute;
@@ -5183,7 +5183,7 @@ html.film-fixed body main #stills .stills-tick::before {
   width: 14px;
   height: 1px;
   background: rgba(255, 255, 255, 0.2);
-  transition: background-color 0.55s ease, width 0.55s ease, height 0.55s ease;
+  transition: background-color 0.4s ease, width 0.4s ease, height 0.4s ease;
 }
 html.film-fixed body main #stills .stills-tick:hover::before {
   background: rgba(255, 255, 255, 0.55);
@@ -5358,7 +5358,7 @@ html.film-fixed body main #stills .stills-tick[aria-current="true"]::before {
     } else {
       const alreadyFaded = img.classList.contains("is-swapping") && parseFloat(getComputedStyle(img).opacity) < 0.08;
       img.classList.add("is-swapping");
-      swapTimer = setTimeout(apply, alreadyFaded ? 60 : 640);
+      swapTimer = setTimeout(apply, alreadyFaded ? 60 : 370);
     }
 
     preload(idx - 1);
