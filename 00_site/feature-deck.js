@@ -528,6 +528,35 @@
     }
   });
 
+  // Scroll up from the feature deck cover to return to Short Form (/fiction)
+  let leavingToShortForm = false;
+  window.onFeatureCoverScrollUp = () => {
+    if (leavingToShortForm) return;
+    leavingToShortForm = true;
+    document.documentElement.classList.add("closing-pending");
+    try {
+      sessionStorage.setItem("aw_deck_idx", String(active));
+      sessionStorage.removeItem("aw_return_scene");
+      sessionStorage.setItem("aw_skip_intro", "1");
+    } catch {}
+    const nav = document.getElementById("viewerNav");
+    const cue = document.getElementById("scrollCue");
+    if (nav) nav.classList.add("hidden");
+    if (cue) cue.classList.add("is-hidden");
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduced) {
+      hero.animate(
+        [{ translate: "0 0" }, { translate: "0 8px" }],
+        { duration: 280, easing: "ease-in" }
+      );
+      hero.classList.add("scene-out");
+      hero.classList.remove("scene-on");
+      setTimeout(() => { location.href = "/fiction"; }, 260);
+    } else {
+      location.href = "/fiction";
+    }
+  };
+
   // Skip the 2.85s MPM closing animation after the logline and return straight to the Long Form deck
   window.playFeatureClosing = () => {
     try {
@@ -538,6 +567,18 @@
     location.href = "/#narrative";
   };
   window.addEventListener("pageshow", (e) => {
+    if (leavingToShortForm) {
+      leavingToShortForm = false;
+      document.documentElement.classList.remove("closing-pending");
+      hero.classList.remove("scene-out");
+      if (!storySection?.classList.contains("scene-on")) {
+        hero.classList.add("scene-on");
+        const nav = document.getElementById("viewerNav");
+        const cue = document.getElementById("scrollCue");
+        if (nav) nav.classList.remove("hidden");
+        if (cue) cue.classList.remove("is-hidden");
+      }
+    }
     if (e.persisted && document.getElementById("feature-closing")?.classList.contains("scene-on")) {
       window.returnToFeatureCover?.();
     }

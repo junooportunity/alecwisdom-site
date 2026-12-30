@@ -1271,7 +1271,13 @@
       };
 
       const next = () => go(idx + 1);
-      const prev = () => go(idx - 1);
+      const prev = () => {
+        if (idx === 0 && window.onFeatureCoverScrollUp) {
+          window.onFeatureCoverScrollUp();
+          return;
+        }
+        go(idx - 1);
+      };
       function placeFeatureCue() {
         const cue = document.getElementById("scrollCue");
         const below = document.querySelector("#feature-hero .cover-below");
@@ -1497,7 +1503,7 @@
       window.hideFeatureClosing = () => { document.documentElement.classList.remove("closing-pending"); end(); };
     })();
   </script>
-  <script src="/feature-deck.js?v=5" defer></script>
+  <script src="/feature-deck.js?v=6" defer></script>
   <script src="/optical-plate.js?v=16" defer></script>
   <script src="/site.js" defer></script>
 </body>
