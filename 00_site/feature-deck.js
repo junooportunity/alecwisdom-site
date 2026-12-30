@@ -527,4 +527,19 @@
       renderDeck(false, true);
     }
   });
+
+  // Skip the 2.85s MPM closing animation after the logline and return straight to the Long Form deck
+  window.playFeatureClosing = () => {
+    try {
+      sessionStorage.setItem("aw_deck_idx", String(active));
+      sessionStorage.setItem("aw_return_scene", "2");
+      sessionStorage.setItem("aw_skip_intro", "1");
+    } catch {}
+    location.href = "/#narrative";
+  };
+  window.addEventListener("pageshow", (e) => {
+    if (e.persisted && document.getElementById("feature-closing")?.classList.contains("scene-on")) {
+      window.returnToFeatureCover?.();
+    }
+  });
 })();
