@@ -36,8 +36,8 @@
     {
       slug: "groundwater",
       title: "Groundwater",
-      posterSrc: "/01_images/Posters/Groundwater.webp?v=4",
-      posterSrcset: "/01_images/Posters/Groundwater-1000.webp?v=4 1000w, /01_images/Posters/Groundwater.webp?v=4 1920w",
+      posterSrc: "/01_images/Posters/Groundwater.webp?v=5",
+      posterSrcset: "/01_images/Posters/Groundwater-1000.webp?v=5 1000w, /01_images/Posters/Groundwater.webp?v=5 1920w",
       facts: "HORROR THRILLER · FEATURE · 117 PAGES",
       wordmark: "/01_images/Logos/groundwater-title-cropped.png",
       storyHtml: "<p>In pursuit of a trafficking ring, an HSI agent unearths a morgue technician\u2019s demonic rite.</p>",

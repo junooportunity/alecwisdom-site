@@ -37,7 +37,7 @@ export const PACKETS = {
     pages: 117,
     scriptSlug: "groundwater",
     deckSlug: "groundwater-pitch-deck",
-    poster: "/01_images/Posters/Groundwater.webp?v=4",
+    poster: "/01_images/Posters/Groundwater.webp?v=5",
     logline:
       "In pursuit of a trafficking ring, an HSI agent unearths a morgue technician's demonic rite.",
     defaultDirectorNote:
