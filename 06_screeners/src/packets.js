@@ -25,7 +25,7 @@ export const PACKETS = {
     deckSlug: "knox-city-pitch-deck",
     poster: "/01_images/Posters/Knox%20City.webp?v=2",
     logline:
-      "A young Odessa sex worker steals $38,000 from a dead man's motel room and drags her dying neighbor across West Texas to Knox City.",
+      "An Odessa sex worker steals $38,000 from a dead man's motel room and drags her dying neighbor across West Texas to Knox City.",
     defaultDirectorNote:
       "Knox City is an intimate, darkly tender character study set on the empty plains of West Texas. Below is unlocked access to the watermarked screenplay and pitch deck.",
   },
