@@ -92,7 +92,7 @@
     {
       slug: "ousia",
       title: "Ousia",
-      posterSrc: "/01_images/Posters/Ousia.webp?v=4",
+      posterSrc: "/01_images/Posters/Ousia.webp?v=5",
       posterSrcset: "",
       facts: "HISTORICAL DRAMA · FEATURE",
       wordmark: "/01_images/Logos/ousia-title-cropped.png?v=2",
