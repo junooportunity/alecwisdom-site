@@ -125,8 +125,6 @@
     }
     const backdrop = document.getElementById('awCanvasBackdrop');
     if (backdrop) backdrop.style.backgroundColor = root.classList.contains('aw-grain-root') ? 'transparent' : bg;
-    const canvasStyle = document.getElementById('site-canvas');
-    if (canvasStyle) canvasStyle.disabled = theme === 'light';
     refreshSafariPockets(bg, !!isToggle);
   }
 
