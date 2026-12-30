@@ -23,7 +23,7 @@ export const PACKETS = {
     pages: 85,
     scriptSlug: "knox-city",
     deckSlug: "knox-city-pitch-deck",
-    poster: "/01_images/Posters/Knox%20City.webp?v=4",
+    poster: "/01_images/Posters/Knox%20City.webp?v=5",
     logline:
       "An Odessa sex worker steals $38,000 from a dead man's motel room and drags her dying neighbor across West Texas to Knox City.",
     defaultDirectorNote:
