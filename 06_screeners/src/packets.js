@@ -9,7 +9,7 @@ export const PACKETS = {
     pages: 118,
     scriptSlug: "jewel-of-the-silent-plain",
     deckSlug: "jewel-pitch-deck",
-    poster: "/01_images/Posters/Jewel%20of%20the%20Silent%20Plain.webp?v=7",
+    poster: "/01_images/Posters/Jewel%20of%20the%20Silent%20Plain.webp?v=8",
     logline:
       "A bipolar sex worker steals $500,000 worth of fentanyl from the depths of the Texas Panhandle.",
     defaultDirectorNote:
@@ -23,7 +23,7 @@ export const PACKETS = {
     pages: 85,
     scriptSlug: "knox-city",
     deckSlug: "knox-city-pitch-deck",
-    poster: "/01_images/Posters/Knox%20City.webp?v=2",
+    poster: "/01_images/Posters/Knox%20City.webp?v=4",
     logline:
       "An Odessa sex worker steals $38,000 from a dead man's motel room and drags her dying neighbor across West Texas to Knox City.",
     defaultDirectorNote:
@@ -37,7 +37,7 @@ export const PACKETS = {
     pages: 117,
     scriptSlug: "groundwater",
     deckSlug: "groundwater-pitch-deck",
-    poster: "/01_images/Posters/Groundwater.webp?v=3",
+    poster: "/01_images/Posters/Groundwater.webp?v=4",
     logline:
       "In pursuit of a trafficking ring, an HSI agent unearths a morgue technician's demonic rite.",
     defaultDirectorNote:

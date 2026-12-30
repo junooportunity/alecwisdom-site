@@ -22,8 +22,8 @@
     {
       slug: "jewel-of-the-silent-plain",
       title: "Jewel of the Silent Plain",
-      posterSrc: "/01_images/Posters/Jewel of the Silent Plain.webp?v=7",
-      posterSrcset: "/01_images/Posters/Jewel%20of%20the%20Silent%20Plain-1000.webp 1000w, /01_images/Posters/Jewel%20of%20the%20Silent%20Plain.webp?v=7 1920w",
+      posterSrc: "/01_images/Posters/Jewel of the Silent Plain.webp?v=8",
+      posterSrcset: "/01_images/Posters/Jewel%20of%20the%20Silent%20Plain-1000.webp?v=8 1000w, /01_images/Posters/Jewel%20of%20the%20Silent%20Plain.webp?v=8 1920w",
       facts: "NEO-WESTERN THRILLER · FEATURE · 117 PAGES",
       wordmark: "/01_images/Logos/jewel-title-cropped.png",
       storyHtml: "<p>A bipolar sex worker steals $500,000 worth of fentanyl from the depths of the Texas Panhandle.</p>",
@@ -36,8 +36,8 @@
     {
       slug: "groundwater",
       title: "Groundwater",
-      posterSrc: "/01_images/Posters/Groundwater.webp?v=3",
-      posterSrcset: "/01_images/Posters/Groundwater-1000.webp 1000w, /01_images/Posters/Groundwater.webp?v=3 1920w",
+      posterSrc: "/01_images/Posters/Groundwater.webp?v=4",
+      posterSrcset: "/01_images/Posters/Groundwater-1000.webp?v=4 1000w, /01_images/Posters/Groundwater.webp?v=4 1920w",
       facts: "HORROR THRILLER · FEATURE · 117 PAGES",
       wordmark: "/01_images/Logos/groundwater-title-cropped.png",
       storyHtml: "<p>In pursuit of a trafficking ring, an HSI agent unearths a morgue technician\u2019s demonic rite.</p>",
