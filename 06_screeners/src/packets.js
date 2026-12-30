@@ -18,9 +18,9 @@ export const PACKETS = {
   "knox-city": {
     slug: "knox-city",
     title: "Knox City",
-    facts: "ROAD THRILLER · FEATURE",
+    facts: "ROAD THRILLER · FEATURE · 85 PAGES",
     status: "In Development",
-    pages: 104,
+    pages: 86,
     scriptSlug: "knox-city",
     deckSlug: "knox-city-pitch-deck",
     poster: "/01_images/Posters/Knox%20City.webp?v=2",

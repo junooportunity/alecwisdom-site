@@ -173,24 +173,32 @@ function drawWatermark(ctx, width, height, text) {
   ctx.save();
   ctx.translate(width / 2, height / 2);
   ctx.rotate((-38 * Math.PI) / 180);
-  const scale = width / 612;
-  const fontSize = Math.round(38 * scale);
-  const spacing = 4.56 * scale;
-  ctx.font = `400 ${fontSize}px "Times New Roman", Times, serif`;
+  let scale = Math.min(width / 612, height / 580);
+  const chars = [...text];
+  const measureAt = (s) => {
+    const fs = Math.max(12, Math.round(38 * s));
+    const sp = 4.56 * s;
+    ctx.font = `400 ${fs}px "Times New Roman", Times, serif`;
+    const ws = chars.map((ch) => ctx.measureText(ch).width);
+    const total = ws.reduce((a, b) => a + b, 0) + sp * Math.max(0, chars.length - 1);
+    return { fs, sp, ws, total };
+  };
+  let m = measureAt(scale);
+  const maxSpan = Math.min(width / Math.cos((38 * Math.PI) / 180), height / Math.sin((38 * Math.PI) / 180)) * 0.78;
+  if (m.total > maxSpan && m.total > 0) {
+    scale *= maxSpan / m.total;
+    m = measureAt(scale);
+  }
   ctx.fillStyle = isLightPage
     ? "rgba(105, 105, 105, 0.22)"
     : "rgba(128, 128, 128, 0.14)";
   ctx.textBaseline = "alphabetic";
 
-  const chars = [...text];
-  const widths = chars.map((ch) => ctx.measureText(ch).width);
-  const totalWidth =
-    widths.reduce((a, b) => a + b, 0) + spacing * Math.max(0, chars.length - 1);
-  let x = -totalWidth / 2;
+  let x = -m.total / 2;
   const y = 12.3 * scale;
   for (let i = 0; i < chars.length; i++) {
     ctx.fillText(chars[i], x, y);
-    x += widths[i] + spacing;
+    x += m.ws[i] + m.sp;
   }
   ctx.restore();
 }
@@ -314,17 +322,21 @@ async function openReader(info) {
     } catch {}
   }
 
+  let readChain = Promise.resolve();
   function pushRead(pageNum, deltaSec, keepalive = false) {
-    api(
-      "read",
-      {
-        read: readId,
-        page: pageNum,
-        delta: Math.min(60, Math.max(0, Math.round(deltaSec * 10) / 10)),
-        totalPages,
-      },
-      { keepalive },
-    ).catch(() => {});
+    const payload = {
+      read: readId,
+      page: pageNum,
+      delta: Math.min(60, Math.max(0, Math.round(deltaSec * 10) / 10)),
+      totalPages,
+    };
+    if (keepalive) {
+      api("read", payload, { keepalive: true }).catch(() => {});
+      return;
+    }
+    readChain = readChain
+      .then(() => api("read", payload))
+      .catch(() => {});
   }
 
   function flushCurrent(keepalive = false) {
