@@ -64,8 +64,8 @@
     {
       slug: "poimandres",
       title: "Poimandres",
-      posterSrc: "/01_images/Posters/Poimandres.webp?v=3",
-      posterSrcset: "/01_images/Posters/Poimandres-1000.webp?v=3 1000w, /01_images/Posters/Poimandres.webp?v=3 1920w",
+      posterSrc: "/01_images/Posters/Poimandres.webp?v=4",
+      posterSrcset: "/01_images/Posters/Poimandres-1000.webp?v=4 1000w, /01_images/Posters/Poimandres.webp?v=4 1920w",
       facts: "HISTORICAL DRAMA · FEATURE",
       wordmark: "/01_images/Logos/poimandres-title-cropped.png?v=1",
       storyHtml: "<p>As mobs tear down the last great sanctuary of Alexandria in 391 AD, an aging Hermetic priest seals his impatient young initiate underground for seven days of fasting, silence, and altered-state ritual, fighting to pass on the terrifying vision of Poimandres before the doors give way and the texts must be buried in the desert.</p>",
