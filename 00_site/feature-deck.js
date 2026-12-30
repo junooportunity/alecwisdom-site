@@ -50,8 +50,8 @@
     {
       slug: "long-dark-home",
       title: "Long Dark Home",
-      posterSrc: "/01_images/Posters/Long Dark Home.webp?v=1",
-      posterSrcset: "/01_images/Posters/Long%20Dark%20Home-1000.webp 1000w, /01_images/Posters/Long%20Dark%20Home.webp?v=1 1920w",
+      posterSrc: "/01_images/Posters/Long Dark Home.webp?v=2",
+      posterSrcset: "/01_images/Posters/Long%20Dark%20Home-1000.webp?v=2 1000w, /01_images/Posters/Long%20Dark%20Home.webp?v=2 1920w",
       facts: "HISTORICAL DRAMA · FEATURE",
       wordmark: "/01_images/Logos/long-dark-home-title-cropped.png?v=1",
       storyHtml: "<p>After traveling to Virginia to search for his wounded brother at Fredericksburg, a broke Walt Whitman stays three years inside the brutal Civil War hospitals of Washington, D.C., tending thousands of dying teenage soldiers until a quiet, fierce bond with a haunted young ex-Confederate streetcar conductor pulls him back from the brink.</p>",
@@ -64,8 +64,8 @@
     {
       slug: "poimandres",
       title: "Poimandres",
-      posterSrc: "/01_images/Posters/Poimandres.webp?v=2",
-      posterSrcset: "/01_images/Posters/Poimandres-1000.webp 1000w, /01_images/Posters/Poimandres.webp?v=2 1920w",
+      posterSrc: "/01_images/Posters/Poimandres.webp?v=3",
+      posterSrcset: "/01_images/Posters/Poimandres-1000.webp?v=3 1000w, /01_images/Posters/Poimandres.webp?v=3 1920w",
       facts: "HISTORICAL DRAMA · FEATURE",
       wordmark: "/01_images/Logos/poimandres-title-cropped.png?v=1",
       storyHtml: "<p>As mobs tear down the last great sanctuary of Alexandria in 391 AD, an aging Hermetic priest seals his impatient young initiate underground for seven days of fasting, silence, and altered-state ritual, fighting to pass on the terrifying vision of Poimandres before the doors give way and the texts must be buried in the desert.</p>",
@@ -78,8 +78,8 @@
     {
       slug: "golden-arrow",
       title: "Golden Arrow",
-      posterSrc: "/01_images/Posters/Golden Arrow.webp?v=3",
-      posterSrcset: "/01_images/Posters/Golden%20Arrow-1000.webp 1000w, /01_images/Posters/Golden%20Arrow.webp?v=3 1920w",
+      posterSrc: "/01_images/Posters/Golden Arrow.webp?v=4",
+      posterSrcset: "/01_images/Posters/Golden%20Arrow-1000.webp?v=4 1000w, /01_images/Posters/Golden%20Arrow.webp?v=4 1920w",
       facts: "HISTORICAL DRAMA · FEATURE",
       wordmark: "/01_images/Logos/golden-arrow-title-cropped.png?v=1",
       storyHtml: "<p>Marched in chains from conquered Egypt to Babylon while a fasting shaman carries a sacred golden arrow across the Asian steppes, Pythagoras and Abaris traverse an empire toward a wordless reckoning at the edge of the sea.</p>",
@@ -92,7 +92,7 @@
     {
       slug: "ousia",
       title: "Ousia",
-      posterSrc: "/01_images/Posters/Ousia.webp?v=3",
+      posterSrc: "/01_images/Posters/Ousia.webp?v=4",
       posterSrcset: "",
       facts: "HISTORICAL DRAMA · FEATURE",
       wordmark: "/01_images/Logos/ousia-title-cropped.png?v=2",
